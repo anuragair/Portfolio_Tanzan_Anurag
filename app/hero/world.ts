@@ -1,0 +1,257 @@
+import * as THREE from "three";
+import { Sky } from "three/addons/objects/Sky.js";
+import { cloudFragment, cloudVertex, grassFragment, grassVertex } from "./shaders";
+
+export type HeroQuality = "high" | "low";
+export interface HeroController {
+  setQuality: (quality: HeroQuality, manual?: boolean) => void;
+  setReducedMotion: (reduced: boolean) => void;
+  dispose: () => void;
+}
+interface Options {
+  quality: HeroQuality;
+  mobile: boolean;
+  reducedMotion: boolean;
+  onReady: () => void;
+  onQuality: (quality: HeroQuality) => void;
+  onFailure: () => void;
+}
+
+// Shared by the CPU terrain and grass roots so blades never float above the ground.
+const heightAt = (x: number, z: number) => Math.sin(x * .075 + z * .045) * .52 + Math.cos(z * .085) * .28 + Math.sin(x * .2 - z * .11) * .09;
+const clamp = THREE.MathUtils.clamp;
+
+export function createHero(host: HTMLDivElement, options: Options): HeroController {
+  const hero = host.closest<HTMLElement>(".hero")!;
+  const resources = new Set<{ dispose: () => void }>();
+  const own = <T extends { dispose: () => void }>(resource: T): T => { resources.add(resource); return resource; };
+  let renderer: THREE.WebGLRenderer | undefined;
+  let frame = 0, disposed = false;
+  const listeners: Array<() => void> = [];
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(frame);
+    listeners.forEach(remove => remove());
+    resources.forEach(resource => resource.dispose());
+    renderer?.dispose();
+    renderer?.domElement.remove();
+  };
+
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
+    const gl = renderer;
+    gl.outputColorSpace = THREE.SRGBColorSpace;
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = .52;
+    host.appendChild(gl.domElement);
+    const scene = new THREE.Scene();
+    const haze = new THREE.Color("#b1a483");
+    scene.fog = new THREE.Fog(haze, 24, 155);
+    const camera = new THREE.PerspectiveCamera(46, 1, .1, 600);
+    camera.position.set(0, 3.1, 13);
+    camera.lookAt(0, 4.3, -45);
+
+    const sky = new Sky();
+    own(sky.geometry); own(sky.material);
+    sky.scale.setScalar(450);
+    const skyUniforms = sky.material.uniforms;
+    skyUniforms.turbidity.value = 12;
+    skyUniforms.rayleigh.value = 2.2;
+    skyUniforms.mieCoefficient.value = .008;
+    skyUniforms.mieDirectionalG.value = .84;
+    // Two bounded, lightweight planes below replace the Sky model's cloud computation.
+    skyUniforms.cloudCoverage.value = 0;
+    scene.add(sky);
+    const sunDirection = new THREE.Vector3(.34, .042, -1).normalize();
+    skyUniforms.sunPosition.value.copy(sunDirection);
+    const light = new THREE.DirectionalLight("#ffdfa1", 2.0);
+    light.position.copy(sunDirection).multiplyScalar(60);
+    scene.add(light, new THREE.HemisphereLight("#ddd4b4", "#283525", 1.65));
+
+    const makeTerrain = (segments: number) => {
+      const geometry = own(new THREE.PlaneGeometry(160, 130, segments, Math.round(segments * .8)));
+      geometry.rotateX(-Math.PI / 2); geometry.translate(0, -.035, -40);
+      const position = geometry.attributes.position;
+      const colors = new Float32Array(position.count * 3);
+      const soil = new THREE.Color();
+      for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i), z = position.getZ(i);
+        position.setY(i, heightAt(x, z) - .035);
+        const mix = (Math.sin(x * .19) * Math.cos(z * .15) + 1) * .5;
+        soil.set("#454b2e").lerp(new THREE.Color("#8c7950"), mix * .5);
+        soil.toArray(colors, i * 3);
+      }
+      geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      geometry.computeVertexNormals();
+      return geometry;
+    };
+    const terrain = new THREE.Mesh(makeTerrain(72), own(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+    scene.add(terrain);
+
+    // Kilimanjaro's broad, flattened volcanic summit, with two receding foothill layers.
+    const mountain = (points: number[][], color: string, z: number) => {
+      const outline = new THREE.Shape();
+      outline.moveTo(points[0][0], -4);
+      points.forEach(([x, y]) => outline.lineTo(x, y));
+      outline.lineTo(points[points.length - 1][0], -4); outline.closePath();
+      const mesh = new THREE.Mesh(own(new THREE.ShapeGeometry(outline)), own(new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })));
+      mesh.position.z = z; scene.add(mesh); return mesh;
+    };
+    mountain([[-100,1],[-72,3],[-58,4],[-43,7],[-31,12],[-26,16.2],[-23,17],[-12,17.3],[-7,15.9],[1,9],[17,5],[48,2],[90,0]], "#8c9280", -118);
+    mountain([[-100,0],[-64,1],[-41,2.7],[-22,4],[-6,3.2],[16,5],[34,3],[64,1],[100,0]], "#707b62", -84);
+    mountain([[-90,0],[-55,1],[-33,2],[-10,.9],[15,1.3],[38,2.8],[68,1],[95,0]], "#58634b", -65);
+    const snowShape = new THREE.Shape();
+    [[-28,14.3],[-26,16.2],[-23,17],[-12,17.3],[-7,15.9],[-4,13.6],[-10,14.5],[-12,14],[-17,15.1],[-20,14.6],[-24,15]].forEach(([x,y],i)=>i ? snowShape.lineTo(x,y) : snowShape.moveTo(x,y));
+    snowShape.closePath();
+    const snow = new THREE.Mesh(own(new THREE.ShapeGeometry(snowShape)), own(new THREE.MeshBasicMaterial({ color: "#c1bda3", side: THREE.DoubleSide })));
+    snow.position.z = -117.9; scene.add(snow);
+
+    // One 1K locally generated silhouette texture shared by six trees, no asset downloads.
+    const atlas = document.createElement("canvas"); atlas.width = 1024; atlas.height = 512;
+    const ctx = atlas.getContext("2d");
+    if (!ctx) throw new Error("Canvas unavailable");
+    ctx.fillStyle = "#203224"; ctx.strokeStyle = "#203224";
+    const trunk = new Path2D("M505 512 C492 420 521 343 508 270 L474 215 L484 207 L522 244 L558 188 L570 194 L539 264 C530 351 521 419 536 512 Z"); ctx.fill(trunk);
+    // Branches are visible underneath a finely broken, umbrella-shaped canopy.
+    ctx.lineCap = "round";
+    for (let i=0;i<17;i++) {
+      const x=165+i*43, y=165+Math.sin(i*1.7)*24;
+      ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(516,280);ctx.quadraticCurveTo(440+(x-440)*.5,215,x,y);ctx.stroke();
+    }
+    let seed = 937;
+    const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let i=0;i<780;i++) {
+      const x=105+random()*810;
+      const envelope=Math.sqrt(Math.max(0,1-Math.pow((x-510)/420,2)));
+      const y=185-envelope*90+random()*envelope*96;
+      ctx.beginPath();ctx.ellipse(x,y,5+random()*24,3+random()*9,random()*.4,0,Math.PI*2);ctx.fill();
+    }
+    const treeTexture = own(new THREE.CanvasTexture(atlas)); treeTexture.colorSpace=THREE.SRGBColorSpace;
+    const treeMaterial = own(new THREE.MeshLambertMaterial({ map: treeTexture, alphaTest: .45, side: THREE.DoubleSide }));
+    const treeGeometry = own(new THREE.PlaneGeometry(1,1));
+    [[-22,-35,12], [17,-26,15], [31,-52,10], [-8,-58,8], [-37,-65,13], [4,-72,7]].forEach(([x,z,width])=>{
+      const tree=new THREE.Mesh(treeGeometry,treeMaterial);
+      tree.scale.set(width,width*.5,1);tree.position.set(x,heightAt(x,z)+width*.25,z);scene.add(tree);
+    });
+
+    const grassUniforms = {
+      uTime: { value: 0 }, uMotion: { value: options.reducedMotion ? 0 : 1 },
+      uPointer: { value: new THREE.Vector3(0,0,0) }, uInfluence: { value: 0 },
+      uRootColor: { value: new THREE.Color("#1f3526") },
+      uMidColor: { value: new THREE.Color("#707c42") },
+      uTipColor: { value: new THREE.Color("#d1b778") },
+      uFogColor: { value: haze },
+    };
+    const grassMaterial = own(new THREE.ShaderMaterial({ uniforms: grassUniforms, vertexShader: grassVertex, fragmentShader: grassFragment, side: THREE.DoubleSide }));
+    // Eight spatial tiles permit real frustum culling: at most eight grass draw calls.
+    const grassTiles: THREE.InstancedBufferGeometry[] = [];
+    const capacity = options.mobile ? 3500 : 12500;
+    for (let tile = 0; tile < 8; tile++) {
+      const geometry = own(new THREE.InstancedBufferGeometry());
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute([-.5,0,0,.5,0,0,-.34,.4,0,.34,.4,0,-.16,.78,0,.16,.78,0,0,1,0],3));
+      geometry.setIndex([0,1,2,2,1,3,2,3,4,4,3,5,4,5,6]);
+      const roots=new Float32Array(capacity*4), shapes=new Float32Array(capacity*4);
+      const x0=(tile%4-2)*24, z0=Math.floor(tile/4)*34-57;
+      for(let i=0;i<capacity;i++) {
+        const x=x0+random()*24, z=z0+random()*34;
+        roots.set([x,heightAt(x,z),z,.45+random()*.85],i*4);
+        shapes.set([random()*Math.PI*2,.026+random()*.045,random(),(random()-.5)*.55],i*4);
+      }
+      geometry.setAttribute("aRoot",new THREE.InstancedBufferAttribute(roots,4));
+      geometry.setAttribute("aShape",new THREE.InstancedBufferAttribute(shapes,4));
+      geometry.boundingBox=new THREE.Box3(new THREE.Vector3(x0-2,-1,z0-2),new THREE.Vector3(x0+26,3,z0+36));
+      geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+      grassTiles.push(geometry);scene.add(new THREE.Mesh(geometry,grassMaterial));
+    }
+
+    const cloudUniforms={uTime:{value:0},uDetail:{value:1}};
+    const cloudMaterial=own(new THREE.ShaderMaterial({uniforms:cloudUniforms,vertexShader:cloudVertex,fragmentShader:cloudFragment,transparent:true,depthWrite:false}));
+    const cloudGeometry=own(new THREE.PlaneGeometry(85,18));
+    const clouds=[new THREE.Mesh(cloudGeometry,cloudMaterial),new THREE.Mesh(cloudGeometry,cloudMaterial)];
+    clouds[0].position.set(-30,24,-130);clouds[1].position.set(40,19,-125);scene.add(...clouds);
+
+    let quality=options.quality, reduced=options.reducedMotion, manual=false;
+    let visible=false, previous=0, elapsed=0, slowTime=0, warmup=0, lowResolution=false;
+    let rect=hero.getBoundingClientRect(), heroHeight=rect.height, heroTop=rect.top+scrollY;
+    const target=new THREE.Vector2(), pointer=new THREE.Vector2(), origin=new THREE.Vector2(), raycaster=new THREE.Raycaster();
+    const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.35), hit=new THREE.Vector3();
+    let hover=false, progress=0;
+    const resize=()=>{
+      rect=hero.getBoundingClientRect();heroHeight=rect.height;heroTop=rect.top+scrollY;
+      const cap=options.mobile ? (quality==="high" ? 1 : .8) : (quality==="high" ? 1.5 : 1);
+      gl.setPixelRatio(Math.min(devicePixelRatio,lowResolution ? .7 : cap));
+      gl.setSize(host.clientWidth,host.clientHeight,false);
+      camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();
+      schedule();
+    };
+    const setQuality=(next:HeroQuality, fromUser=false)=>{
+      quality=next;manual=fromUser || manual;slowTime=0;warmup=0;lowResolution=false;
+      const count=options.mobile ? (next==="high" ? 3500 : 1500) : (next==="high" ? 12500 : 4000);
+      grassTiles.forEach(tile=>{tile.instanceCount=count});
+      clouds[1].visible=next==="high";cloudUniforms.uDetail.value=next==="high" ? 1 : 0;
+      const old=terrain.geometry; terrain.geometry=makeTerrain(next==="high" && !options.mobile ? 100 : 40);old.dispose();resources.delete(old);
+      host.dataset.quality=next;host.dataset.blades=String(count*8);
+      options.onQuality(next);resize();
+    };
+    function schedule() { if(!frame && !disposed && visible && !document.hidden) frame=requestAnimationFrame(render); }
+    const onScroll=()=>{progress=clamp((scrollY-heroTop)/heroHeight,0,1);schedule()};
+    const onPointer=(event:PointerEvent)=>{
+      if(options.mobile || reduced || event.pointerType==="touch")return;
+      target.set(clamp((event.clientX-rect.left)/rect.width*2-1,-1,1),clamp(1-(event.clientY-(heroTop-scrollY))/heroHeight*2,-1,1));
+      hover=true;schedule();
+    };
+    const leave=()=>{hover=false;target.set(0,0)};
+    const visibility=()=>{previous=0;if(document.hidden){cancelAnimationFrame(frame);frame=0}else schedule()};
+    const lost=(event:Event)=>{event.preventDefault();dispose();options.onFailure()};
+    hero.addEventListener("pointermove",onPointer,{passive:true});hero.addEventListener("pointerleave",leave);
+    window.addEventListener("scroll",onScroll,{passive:true});document.addEventListener("visibilitychange",visibility);
+    gl.domElement.addEventListener("webglcontextlost",lost);
+    listeners.push(()=>hero.removeEventListener("pointermove",onPointer),()=>hero.removeEventListener("pointerleave",leave),()=>window.removeEventListener("scroll",onScroll),()=>document.removeEventListener("visibilitychange",visibility),()=>gl.domElement.removeEventListener("webglcontextlost",lost));
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;previous=0;if(!visible){cancelAnimationFrame(frame);frame=0}else schedule()});observer.observe(hero);listeners.push(()=>observer.disconnect());
+    const sizes=new ResizeObserver(resize);sizes.observe(host);listeners.push(()=>sizes.disconnect());
+    let first=true;
+    gl.debug.onShaderError=()=>{queueMicrotask(()=>{if(!disposed){dispose();options.onFailure()}})};
+    function render(now:number) {
+      frame=0;if(disposed||!visible||document.hidden)return;
+      try {
+        const raw=previous ? (now-previous)/1000 : 1/60;
+        const dt=Math.min(raw,.05);previous=now;
+        if(!reduced)elapsed+=dt;
+        const damping=1-Math.exp(-dt*3.5);
+        pointer.lerp(reduced ? origin : target,damping);
+        const p=reduced ? 0 : progress;
+        camera.position.set(pointer.x*.65,3.1+pointer.y*.16+p*.5,13-p*3.3);
+        camera.lookAt(pointer.x*1.2,4.3+pointer.y*.1+p*1.6,-45);
+        const azimuth=.33+pointer.x*.087, elevation=.042+pointer.y*.008;
+        sunDirection.set(Math.sin(azimuth),elevation,-Math.cos(azimuth)).normalize();
+        skyUniforms.sunPosition.value.copy(sunDirection);light.position.copy(sunDirection).multiplyScalar(60);
+        grassUniforms.uTime.value=elapsed;grassUniforms.uMotion.value=reduced ? 0 : 1;
+        cloudUniforms.uTime.value=elapsed;
+        if(hover&&!reduced) {
+          raycaster.setFromCamera(pointer,camera);
+          const intersection=raycaster.ray.intersectPlane(groundPlane,hit);
+          if(intersection && hit.distanceTo(camera.position)<70) {
+            grassUniforms.uPointer.value.lerp(hit,1-Math.exp(-dt*9));
+            grassUniforms.uInfluence.value=THREE.MathUtils.lerp(grassUniforms.uInfluence.value,1,damping);
+          } else grassUniforms.uInfluence.value*=1-damping;
+        } else grassUniforms.uInfluence.value*=1-damping;
+        gl.render(scene,camera);
+        if(first){first=false;options.onReady()}
+        // Sustained frame pressure reduces cost. Ignore startup and offscreen intervals.
+        warmup+=dt;
+        if(!manual&&!reduced&&warmup>3) {
+          slowTime=raw>.028 ? slowTime+dt : Math.max(0,slowTime-dt*.5);
+          if(slowTime>2.5) {
+            if(quality==="high")setQuality("low");
+            else if(!lowResolution){lowResolution=true;slowTime=0;resize()}
+            else if(raw>.05){dispose();options.onFailure();return}
+          }
+        }
+        if(!reduced)schedule();
+      } catch { dispose();options.onFailure(); }
+    }
+    setQuality(quality);onScroll();
+    return {setQuality, setReducedMotion:(value)=>{reduced=value;pointer.set(0,0);target.set(0,0);hover=false;schedule()},dispose};
+  } catch(error) { dispose();throw error; }
+}

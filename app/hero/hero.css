@@ -1,0 +1,117 @@
+/* Hero-only overrides. The editorial identity and all downstream sections stay intact. */
+.hero {
+  height: 100svh;
+  min-height: 640px;
+  padding-top: 21vh;
+  padding-bottom: 5vh;
+  isolation: isolate;
+  justify-content: center;
+  background: var(--ivory);
+}
+.hero .hero-webgl {
+  display: block;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  mask-image: none;
+  pointer-events: none;
+  transition: opacity 1.25s ease;
+}
+.hero[data-scene="ready"] .hero-webgl { opacity: 1; }
+.hero .hero-webgl canvas { width: 100%; height: 100%; filter: saturate(.76) sepia(.13); }
+.hero .landscape {
+  background: linear-gradient(180deg,#728370 0%,#b8b291 43%,#c4aa72 61%,#314130 100%);
+  transition: opacity 1.3s;
+}
+.hero[data-scene="ready"] .landscape { opacity: 0; }
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg,rgba(20,35,26,.3),transparent 25%,rgba(24,36,25,.06) 50%,rgba(16,29,20,.66));
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(180deg,transparent 12%,var(--ivory) 100%);
+  opacity: clamp(0,calc((var(--hero-scroll,0) - .3) * 1.45),1);
+}
+.hero .hero-kicker { z-index: 4; top: 17%; text-shadow: 0 1px 8px #243423; }
+.hero h1 {
+  position: relative;
+  z-index: 4;
+  flex-shrink: 0;
+  opacity: calc(1 - var(--hero-scroll,0) * .85);
+  transform: translate3d(0,calc(var(--hero-scroll,0) * -16vh),0);
+  text-shadow: 0 3px 35px rgba(21,34,21,.2);
+}
+.hero-name-mask { display: block; overflow: hidden; padding: .14em .06em .12em 0; margin: -.14em -.06em -.12em 0; }
+.hero-name { display: block; }
+.hero[data-entered="true"] .hero-name { animation: hero-name-enter 1.5s cubic-bezier(.16,1,.3,1) both; }
+.hero .hero-subtitle {
+  position: relative;
+  z-index: 4;
+  margin: 4vh 0 0 .6vw;
+  font: 400 clamp(11px,1.15vw,17px)/1.5 'DM Mono',monospace;
+  letter-spacing: .12em;
+  transform: translate3d(0,calc(var(--hero-scroll,0) * -12vh),0);
+  opacity: calc(1 - var(--hero-scroll,0));
+}
+.hero-subtitle>span { display: block; overflow: hidden; }
+.hero-subtitle>span>span { display: inline-block; }
+.hero[data-entered="true"] .hero-subtitle>span>span { animation: hero-letter-enter .65s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(.58s + var(--character) * .017s); }
+.hero .hero-bottom { position: relative; z-index: 4; margin-top: 7vh; transform: translate3d(0,calc(var(--hero-scroll,0) * -5vh),0); opacity: calc(1 - var(--hero-scroll,0) * 1.5); }
+.hero .hero-bottom>p { max-width: 400px; font-size: clamp(13px,1.1vw,16px); }
+.hero .hero-journey { display: flex; gap: 28px; align-items: center; border: 0; padding: 0; }
+.hero-journey svg { width: 44px; height: 76px; overflow: visible; transform: translateY(calc(var(--hero-scroll,0) * 12px)); }
+.hero-coil-track { stroke: currentColor; opacity: .2; stroke-width: 1; }
+.hero-coil { stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: hero-unfurl 5.8s ease-in-out infinite; }
+.hero-journey:hover .hero-coil { stroke-width: 1.8; }
+.hero-quality { position: absolute; z-index: 5; bottom: 20px; left: 3.5vw; display: flex; align-items: center; gap: 7px; font: 9px/1 'DM Mono',monospace; letter-spacing: .12em; }
+.hero-quality>span { opacity: .7; margin-right: 8px; }
+.hero-quality button { appearance: none; background: transparent; color: inherit; border: 1px solid transparent; padding: 11px 12px; text-transform: uppercase; font: inherit; letter-spacing: inherit; cursor: pointer; opacity: .6; transition: border-color .2s,opacity .2s; }
+.hero-quality button[aria-pressed="true"] { opacity: 1; border-color: rgba(240,238,229,.5); }
+.hero-quality button:hover { opacity: 1; }
+.hero a:focus-visible,.hero button:focus-visible { outline: 2px solid var(--ivory); outline-offset: 5px; }
+@keyframes hero-name-enter { from { transform: translate3d(-3%,112%,0); } to { transform: translate3d(0,0,0); } }
+@keyframes hero-letter-enter { from { transform: translateY(110%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes hero-unfurl { 0% { stroke-dashoffset: 1; opacity: .3; } 55%,80% { stroke-dashoffset: 0; opacity: .85; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@media(max-width: 1000px) {
+  .hero .hero-bottom>p { max-width: 330px; }
+  .hero-quality { left: 3.5vw; }
+}
+@media(max-width: 760px) {
+  .hero { height: 100svh; min-height: 580px; padding: 23svh 20px 11svh; justify-content: center; }
+  .hero .hero-kicker { top: 15%; }
+  .hero h1 { font-size: 26vw; transform: none; opacity: 1; }
+  .hero .hero-small { margin-bottom: 3vh; }
+  .hero .hero-subtitle { margin: 3vh 0 0; font-size: 10px; letter-spacing: .07em; transform: none; opacity: 1; }
+  .hero .hero-bottom { margin-top: auto; padding-top: 5vh; display: flex; align-items: flex-end; gap: 16px; transform: none; }
+  .hero .hero-bottom>p { width: 70%; max-width: 290px; font-size: 12px; line-height: 1.65; }
+  .hero .hero-journey { margin-left: auto; padding: 0 3px; }
+  .hero .hero-journey>span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hero-journey svg { width: 34px; height: 65px; }
+  .hero-quality { left: 20px; bottom: 18px; }
+  .hero-quality button { min-height: 40px; }
+  .hero .landscape .acacia { height: 46%; right: -20%; bottom: 9%; }
+  .hero .landscape .sun { top: 24%; width: 62vw; height: 62vw; left: 28%; }
+}
+@media(max-height: 600px) and (min-width: 761px) {
+  .hero { min-height: 480px; padding-top: 21vh; padding-bottom: 10vh; }
+  .hero h1 { font-size: min(18vw,29vh); }
+  .hero .hero-kicker { top: 15%; }
+  .hero .hero-bottom { margin-top: 4vh; }
+  .hero .hero-small { margin-bottom: 3vh; }
+}
+@media(prefers-reduced-motion: reduce) {
+  .hero .hero-name,.hero .hero-subtitle>span>span,.hero .hero-coil,.hero .landscape .acacia { animation: none !important; }
+  .hero h1,.hero .hero-kicker,.hero .hero-subtitle,.hero .hero-bottom,.hero .landscape,.hero-journey svg { transform: none; opacity: 1; }
+  .hero::after { opacity: 0; }
+  .hero .hero-webgl,.hero .landscape { transition: none; }
+  .hero .hero-coil { stroke-dashoffset: 0; }
+}
