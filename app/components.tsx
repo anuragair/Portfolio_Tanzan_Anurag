@@ -1,30 +1,161 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
+import type { RefObject } from "react";
 import dynamic from "next/dynamic";
-import type { KilimanjaroController } from "./components/ui/menu/KilimanjaroNight";
+import type { MapSection, SavannaMapController } from "./components/ui/menu/SavannaMap";
 
-const KilimanjaroNight = dynamic(() => import("./components/ui/menu/KilimanjaroNight"), { ssr: false });
+const SavannaMap = dynamic(() => import("./components/ui/menu/SavannaMap"), { ssr: false });
+
+function MagneticMenuLink({ href, onClick, onMouseEnter, onFocus, children, linkRef }: {
+  href: string;
+  onClick: React.MouseEventHandler<HTMLAnchorElement>;
+  onMouseEnter: React.MouseEventHandler<HTMLAnchorElement>;
+  onFocus: React.FocusEventHandler<HTMLAnchorElement>;
+  children: React.ReactNode;
+  linkRef?: RefObject<HTMLAnchorElement | null>;
+}) {
+  const wrapperRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const wrap = wrapperRef.current;
+    const text = textRef.current;
+    if (!wrap || !text) return;
+
+    let x = 0, y = 0, cx = 0, cy = 0, raf = 0;
+    let isHovering = false;
+
+    const tick = () => {
+      cx += (x - cx) * 0.15;
+      cy += (y - cy) * 0.15;
+      if (isHovering || Math.abs(cx) > 0.1 || Math.abs(cy) > 0.1) {
+        text.style.transform = `translate3d(${cx}px, ${cy}px, 0) skewX(${cx * -0.1}deg)`;
+        raf = requestAnimationFrame(tick);
+      } else {
+        text.style.transform = '';
+      }
+    };
+
+    const onMove = (e: MouseEvent) => {
+      const rect = wrap.getBoundingClientRect();
+      const diffX = e.clientX - (rect.left + rect.width / 2);
+      const diffY = e.clientY - (rect.top + rect.height / 2);
+      x = diffX * 0.2;
+      y = diffY * 0.35;
+    };
+
+    const onEnter = () => {
+      isHovering = true;
+      wrap.addEventListener("mousemove", onMove);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    };
+
+    const onLeave = () => {
+      isHovering = false;
+      x = 0;
+      y = 0;
+      wrap.removeEventListener("mousemove", onMove);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    };
+
+    wrap.addEventListener("mouseenter", onEnter);
+    wrap.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      wrap.removeEventListener("mouseenter", onEnter);
+      wrap.removeEventListener("mouseleave", onLeave);
+      wrap.removeEventListener("mousemove", onMove);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return (
+    <span className="menu-link-wrapper" ref={wrapperRef}>
+      <a ref={linkRef} href={href} onClick={onClick} onMouseEnter={onMouseEnter} onFocus={onFocus}>
+        <span ref={textRef} style={{ display: 'inline-block', willChange: 'transform' }}>{children}</span>
+      </a>
+    </span>
+  );
+}
 
 export function Nav() {
   const [open, setOpen] = useState(false);
-  const kilimanjaroCtrlRef = useRef<KilimanjaroController | null>(null);
+  const savannaMapCtrlRef = useRef<SavannaMapController | null>(null);
+  const [activeSection, setActiveSection] = useState<MapSection | null>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const firstLinkRef = useRef<HTMLAnchorElement>(null);
+  const lastOpenRef = useRef(false);
+  const handleControllerReady = useCallback((ctrl: SavannaMapController) => {
+    savannaMapCtrlRef.current = ctrl;
+  }, []);
 
   useEffect(() => { document.body.classList.toggle("menu-open", open); return () => document.body.classList.remove("menu-open"); }, [open]);
 
-  const handleLinkHover = () => {
-    kilimanjaroCtrlRef.current?.triggerGust(-1);
+  useEffect(() => {
+    if (open) {
+      lastOpenRef.current = true;
+      requestAnimationFrame(() => firstLinkRef.current?.focus());
+    } else if (lastOpenRef.current) {
+      lastOpenRef.current = false;
+      toggleRef.current?.focus();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const order: MapSection[] = ["home", "about", "work", "expertise", "experience", "contact"];
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); setOpen(false); return; }
+      if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const current = Math.max(0, order.indexOf(activeSection ?? "home"));
+        const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (current + 1) % order.length : (current - 1 + order.length) % order.length;
+        const section = order[next]; setActiveSection(section); savannaMapCtrlRef.current?.focus(section); menuRef.current?.querySelectorAll<HTMLButtonElement>(".map-marker")[next]?.focus(); return;
+      }
+      if (event.key !== "Tab") return;
+      const focusables = menuRef.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
+      if (!focusables?.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, activeSection]);
+
+  const handleLinkHover = (section?: MapSection) => {
+    if (section) { setActiveSection(section); savannaMapCtrlRef.current?.focus(section); }
+  };
+
+  const closeMenu = () => setOpen(false);
+  const selectFromMap = (section: MapSection) => {
+    setActiveSection(section); setOpen(false);
+    const href = section === "home" ? "#top" : section === "work" ? "#work" : section === "expertise" ? "#expertise" : `#${section}`;
+    requestAnimationFrame(() => { window.location.hash = href.slice(1); });
   };
 
   return <header className="nav">
     <a className="mark" href="#top" aria-label="Anurag, home">A<span>°</span></a>
-    <button className="menu-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-menu"><span>{open ? "CLOSE" : "MENU"}</span><i /></button>
-    <nav id="main-menu" className={open ? "menu active" : "menu"} aria-label="Main navigation">
-      <p>EXPLORE / 2026</p>
-      <a href="#about" onClick={() => setOpen(false)} onMouseEnter={handleLinkHover}>About</a>
-      <a href="#work" onClick={() => setOpen(false)} onMouseEnter={handleLinkHover}>Selected work</a>
-      <a href="#expertise" onClick={() => setOpen(false)} onMouseEnter={handleLinkHover}>Expertise</a>
-      <a href="#contact" onClick={() => setOpen(false)} onMouseEnter={handleLinkHover}>Contact</a>
-      <KilimanjaroNight open={open} onControllerReady={(ctrl) => { kilimanjaroCtrlRef.current = ctrl; }} />
+    <button ref={toggleRef} className="menu-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-menu"><span>{open ? "CLOSE" : "MENU"}</span><i /></button>
+    <nav ref={menuRef} id="main-menu" className={open ? "menu active" : "menu"} aria-label="Main navigation">
+      <div className="menu-heading"><p>EXPLORE / 2026</p><span>07.9169° S&nbsp;&nbsp; / &nbsp;&nbsp;39.2243° E</span></div>
+      <div className="menu-links">
+        <span className="menu-index">00 — ORIGIN</span>
+        <MagneticMenuLink href="#top" onClick={closeMenu} onMouseEnter={() => handleLinkHover("home")} onFocus={() => handleLinkHover("home")}>Home</MagneticMenuLink>
+        <span className="menu-index">01 — FIELD NOTES</span>
+        <MagneticMenuLink href="#about" linkRef={firstLinkRef} onClick={closeMenu} onMouseEnter={() => handleLinkHover("about")} onFocus={() => handleLinkHover("about")}>About</MagneticMenuLink>
+        <MagneticMenuLink href="#work" onClick={closeMenu} onMouseEnter={() => handleLinkHover("work")} onFocus={() => handleLinkHover("work")}>Selected work</MagneticMenuLink>
+        <MagneticMenuLink href="#expertise" onClick={closeMenu} onMouseEnter={() => handleLinkHover("expertise")} onFocus={() => handleLinkHover("expertise")}>Expertise</MagneticMenuLink>
+        <MagneticMenuLink href="#experience" onClick={closeMenu} onMouseEnter={() => handleLinkHover("experience")} onFocus={() => handleLinkHover("experience")}>Experience</MagneticMenuLink>
+        <span className="menu-index">02 — BASECAMP</span>
+        <MagneticMenuLink href="#contact" onClick={closeMenu} onMouseEnter={() => handleLinkHover("contact")} onFocus={() => handleLinkHover("contact")}>Contact</MagneticMenuLink>
+      </div>
+      <div className="menu-footer"><span>THE HORIZON IS OPEN</span><span>ENGINEERED WITH INTENT <b>↗</b></span></div>
+      <SavannaMap open={open} active={activeSection} onHover={setActiveSection} onSelect={selectFromMap} onControllerReady={handleControllerReady} />
     </nav>
   </header>;
 }
@@ -38,6 +169,6 @@ export function Landscape() {
 }
 
 export function Cursor() {
- useEffect(() => { if(matchMedia("(pointer: coarse)").matches)return; const el=document.querySelector<HTMLElement>(".cursor"); if(!el) return; let x=0,y=0,cx=0,cy=0,raf=0;const tick=()=>{cx+=(x-cx)*.22;cy+=(y-cy)*.22;el.style.transform=`translate3d(${cx}px,${cy}px,0)`;raf=requestAnimationFrame(tick)}; const move=(e:MouseEvent)=>{x=e.clientX;y=e.clientY};const over=(e:Event)=>el.classList.toggle("cursor-active",!!(e.target as HTMLElement).closest("a,button,.project-visual"));window.addEventListener("mousemove",move);document.addEventListener("mouseover",over);raf=requestAnimationFrame(tick);return()=>{cancelAnimationFrame(raf);window.removeEventListener("mousemove",move);document.removeEventListener("mouseover",over)}},[]);
+ useEffect(() => { const el=document.querySelector<HTMLElement>(".cursor"); if(!el) return; let x=0,y=0,cx=0,cy=0,raf=0;const tick=()=>{cx+=(x-cx)*.22;cy+=(y-cy)*.22;el.style.transform=`translate3d(${cx}px,${cy}px,0)`;raf=requestAnimationFrame(tick)}; const move=(e:MouseEvent)=>{x=e.clientX;y=e.clientY};const over=(e:Event)=>el.classList.toggle("cursor-active",!!(e.target as HTMLElement).closest("a,button,.project-visual"));window.addEventListener("mousemove",move);document.addEventListener("mouseover",over);raf=requestAnimationFrame(tick);return()=>{cancelAnimationFrame(raf);window.removeEventListener("mousemove",move);document.removeEventListener("mouseover",over)}},[]);
  return <div className="cursor" aria-hidden="true"/>;
 }

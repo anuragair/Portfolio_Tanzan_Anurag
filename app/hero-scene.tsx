@@ -17,11 +17,7 @@ export default function HeroScene() {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const mobile = matchMedia("(pointer: coarse)").matches || innerWidth < 800;
-    const device = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-    const limited = (device.deviceMemory ?? 8) <= 2 || device.connection?.saveData;
     const enter = () => { hero.dataset.entered = "true"; };
-    if (limited || (mobile && (device.hardwareConcurrency ?? 4) <= 4)) { enter(); return; }
     const fail = () => {
       controller.current?.dispose();
       controller.current = null;
@@ -36,9 +32,9 @@ export default function HeroScene() {
         try {
           const { createHero } = await import("./hero/world");
           if (cancelled) return;
-          const initial: HeroQuality = !mobile && !reduced.matches && (device.hardwareConcurrency ?? 4) >= 8 ? "high" : "low";
+          const initial: HeroQuality = reduced.matches ? "low" : "high";
           controller.current = createHero(host, {
-            quality: initial, mobile, reducedMotion: reduced.matches,
+            quality: initial, reducedMotion: reduced.matches,
             onReady: () => { hero.dataset.scene = "ready"; enter(); setReady(true); },
             onQuality: setQuality,
             onFailure: fail,

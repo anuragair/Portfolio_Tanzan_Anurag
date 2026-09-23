@@ -6,6 +6,8 @@ export const grassVertex = /* glsl */ `
   uniform float uMotion;
   uniform vec3 uPointer;
   uniform float uInfluence;
+  uniform float uGustX;
+  uniform float uGustStrength;
   varying float vHeight;
   varying float vVariation;
   varying float vDepth;
@@ -22,7 +24,12 @@ export const grassVertex = /* glsl */ `
     float front = mod(uTime + 1.0, 8.0) * 24.0 - 26.0;
     float sweep = aRoot.x * .55 - aRoot.z + sin(aRoot.x * .17) * 3.0;
     float gust = exp(-pow((sweep - front) / 9.0, 2.0));
-    vec2 wind = vec2(.25 + slow * .17 + gust * .85, .10 + flutter);
+
+    // External gust from link hover
+    float distFromGust = abs(aRoot.x - uGustX);
+    float manualGust = exp(-distFromGust * distFromGust * 0.005) * uGustStrength;
+
+    vec2 wind = vec2(.25 + slow * .17 + gust * .85 + manualGust * 2.5, .10 + flutter);
     p.xz += (wind * uMotion + sideways * aShape.w) * h * h * aRoot.w;
     vec2 away = aRoot.xz - uPointer.xz;
     float radius = exp(-dot(away, away) / 5.5) * uInfluence;
@@ -65,6 +72,8 @@ export const cloudVertex = /* glsl */ `
 export const cloudFragment = /* glsl */ `
   uniform float uTime;
   uniform float uDetail;
+  uniform vec3 uCloudDark;
+  uniform vec3 uCloudLight;
   varying vec2 vUv;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
@@ -79,8 +88,50 @@ export const cloudFragment = /* glsl */ `
     float edge = smoothstep(0.0, .22, vUv.x) * (1.0 - smoothstep(.75, 1.0, vUv.x));
     edge *= smoothstep(0.0, .3, vUv.y) * (1.0 - smoothstep(.65, 1.0, vUv.y));
     float alpha = smoothstep(.32, .7, n) * edge * .28;
-    gl_FragColor = vec4(mix(vec3(.52,.48,.37), vec3(.94,.79,.53), n), alpha);
+    gl_FragColor = vec4(mix(uCloudDark, uCloudLight, n), alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+  }
+`;
+
+export const starVertex = /* glsl */ `
+  attribute float aSize;
+  uniform float uTime;
+  uniform float uMotion;
+  varying float vTwinkle;
+
+  float hash(float n) {
+    return fract(sin(n) * 43758.5453123);
+  }
+
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    float h1 = hash(position.x + position.y + position.z);
+    float h2 = hash(position.y - position.x * 2.0);
+
+    float speed = 0.8 + h1 * 1.4;
+    float phase = h2 * 6.283;
+    float twinkle = sin(uTime * speed + phase);
+
+    if (uMotion < 0.5) {
+      twinkle = 0.0;
+    }
+    vTwinkle = twinkle;
+
+    gl_PointSize = aSize * (220.0 / -mv.z) * (0.4 + 0.6 * (twinkle * 0.5 + 0.5));
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+export const starFragment = /* glsl */ `
+  uniform vec3 uStarColor;
+  varying float vTwinkle;
+
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    if (d > 0.5) discard;
+
+    float alpha = smoothstep(0.5, 0.1, d) * (0.4 + 0.6 * (vTwinkle * 0.5 + 0.5));
+    gl_FragColor = vec4(uStarColor, alpha);
   }
 `;

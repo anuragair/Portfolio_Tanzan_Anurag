@@ -1,16 +1,17 @@
 import * as THREE from "three";
 import { Sky } from "three/addons/objects/Sky.js";
-import { cloudFragment, cloudVertex, grassFragment, grassVertex } from "./shaders";
+import { cloudFragment, cloudVertex, grassFragment, grassVertex, starFragment, starVertex } from "./shaders";
 
 export type HeroQuality = "high" | "low";
 export interface HeroController {
   setQuality: (quality: HeroQuality, manual?: boolean) => void;
   setReducedMotion: (reduced: boolean) => void;
+  triggerGust: (side: -1 | 1) => void;
   dispose: () => void;
 }
 interface Options {
   quality: HeroQuality;
-  mobile: boolean;
+  theme?: "day" | "night";
   reducedMotion: boolean;
   onReady: () => void;
   onQuality: (quality: HeroQuality) => void;
@@ -22,7 +23,8 @@ const heightAt = (x: number, z: number) => Math.sin(x * .075 + z * .045) * .52 +
 const clamp = THREE.MathUtils.clamp;
 
 export function createHero(host: HTMLDivElement, options: Options): HeroController {
-  const hero = host.closest<HTMLElement>(".hero")!;
+  const isNight = options.theme === "night";
+  const hero = host.closest<HTMLElement>(".hero") || host.closest<HTMLElement>(".menu") || host;
   const resources = new Set<{ dispose: () => void }>();
   const own = <T extends { dispose: () => void }>(resource: T): T => { resources.add(resource); return resource; };
   let renderer: THREE.WebGLRenderer | undefined;
@@ -43,10 +45,11 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
     const gl = renderer;
     gl.outputColorSpace = THREE.SRGBColorSpace;
     gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = .52;
+    gl.toneMappingExposure = isNight ? .55 : .52;
     host.appendChild(gl.domElement);
     const scene = new THREE.Scene();
-    const haze = new THREE.Color("#b1a483");
+    if (isNight) scene.background = new THREE.Color("#10182B");
+    const haze = new THREE.Color(isNight ? "#7FA6B8" : "#b1a483");
     scene.fog = new THREE.Fog(haze, 24, 155);
     const camera = new THREE.PerspectiveCamera(46, 1, .1, 600);
     camera.position.set(0, 3.1, 13);
@@ -62,12 +65,20 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
     skyUniforms.mieDirectionalG.value = .84;
     // Two bounded, lightweight planes below replace the Sky model's cloud computation.
     skyUniforms.cloudCoverage.value = 0;
-    scene.add(sky);
+    if (!isNight) scene.add(sky);
+
     const sunDirection = new THREE.Vector3(.34, .042, -1).normalize();
     skyUniforms.sunPosition.value.copy(sunDirection);
-    const light = new THREE.DirectionalLight("#ffdfa1", 2.0);
+
+    const light = new THREE.DirectionalLight(isNight ? "#F7FAFC" : "#ffdfa1", isNight ? 0.3 : 2.0);
     light.position.copy(sunDirection).multiplyScalar(60);
-    scene.add(light, new THREE.HemisphereLight("#ddd4b4", "#283525", 1.65));
+
+    const hemiLight = new THREE.HemisphereLight(
+      isNight ? "#2E6E6A" : "#ddd4b4",
+      isNight ? "#10182B" : "#283525",
+      isNight ? 1.2 : 1.65
+    );
+    scene.add(light, hemiLight);
 
     const makeTerrain = (segments: number) => {
       const geometry = own(new THREE.PlaneGeometry(160, 130, segments, Math.round(segments * .8)));
@@ -79,7 +90,11 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
         const x = position.getX(i), z = position.getZ(i);
         position.setY(i, heightAt(x, z) - .035);
         const mix = (Math.sin(x * .19) * Math.cos(z * .15) + 1) * .5;
-        soil.set("#454b2e").lerp(new THREE.Color("#8c7950"), mix * .5);
+        if (isNight) {
+          soil.set("#182236").lerp(new THREE.Color("#121A2A"), mix * .5);
+        } else {
+          soil.set("#454b2e").lerp(new THREE.Color("#8c7950"), mix * .5);
+        }
         soil.toArray(colors, i * 3);
       }
       geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
@@ -98,14 +113,71 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
       const mesh = new THREE.Mesh(own(new THREE.ShapeGeometry(outline)), own(new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })));
       mesh.position.z = z; scene.add(mesh); return mesh;
     };
-    mountain([[-100,1],[-72,3],[-58,4],[-43,7],[-31,12],[-26,16.2],[-23,17],[-12,17.3],[-7,15.9],[1,9],[17,5],[48,2],[90,0]], "#8c9280", -118);
-    mountain([[-100,0],[-64,1],[-41,2.7],[-22,4],[-6,3.2],[16,5],[34,3],[64,1],[100,0]], "#707b62", -84);
-    mountain([[-90,0],[-55,1],[-33,2],[-10,.9],[15,1.3],[38,2.8],[68,1],[95,0]], "#58634b", -65);
+    mountain([[-100,1],[-72,3],[-58,4],[-43,7],[-31,12],[-26,16.2],[-23,17],[-12,17.3],[-7,15.9],[1,9],[17,5],[48,2],[90,0]], isNight ? "#182236" : "#8c9280", -118);
+    mountain([[-100,0],[-64,1],[-41,2.7],[-22,4],[-6,3.2],[16,5],[34,3],[64,1],[100,0]], isNight ? "#121A2A" : "#707b62", -84);
+    mountain([[-90,0],[-55,1],[-33,2],[-10,.9],[15,1.3],[38,2.8],[68,1],[95,0]], isNight ? "#0D131F" : "#58634b", -65);
     const snowShape = new THREE.Shape();
     [[-28,14.3],[-26,16.2],[-23,17],[-12,17.3],[-7,15.9],[-4,13.6],[-10,14.5],[-12,14],[-17,15.1],[-20,14.6],[-24,15]].forEach(([x,y],i)=>i ? snowShape.lineTo(x,y) : snowShape.moveTo(x,y));
     snowShape.closePath();
-    const snow = new THREE.Mesh(own(new THREE.ShapeGeometry(snowShape)), own(new THREE.MeshBasicMaterial({ color: "#c1bda3", side: THREE.DoubleSide })));
+    const snow = new THREE.Mesh(own(new THREE.ShapeGeometry(snowShape)), own(new THREE.MeshBasicMaterial({ color: isNight ? "#F7FAFC" : "#c1bda3", side: THREE.DoubleSide })));
     snow.position.z = -117.9; scene.add(snow);
+
+    // Night Sky Elements
+    let stars: THREE.Points | undefined;
+    let moon: THREE.Mesh | undefined;
+    let halo: THREE.Sprite | undefined;
+    let shootingStar: THREE.Line | null = null;
+    let shootingTimer = 0;
+
+    if (isNight) {
+      const STAR_COUNT = 600;
+      const starGeo = own(new THREE.BufferGeometry());
+      const starPos = new Float32Array(STAR_COUNT * 3);
+      const starSize = new Float32Array(STAR_COUNT);
+      for (let i = 0; i < STAR_COUNT; i++) {
+        starPos[i * 3]     = (Math.random() - 0.5) * 160;
+        starPos[i * 3 + 1] = Math.random() * 50 + 5;
+        starPos[i * 3 + 2] = -Math.random() * 110 - 10;
+        starSize[i]        = 0.6 + Math.random() * 1.4;
+      }
+      starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+      starGeo.setAttribute("aSize", new THREE.BufferAttribute(starSize, 1));
+
+      const starMat = own(new THREE.ShaderMaterial({
+        vertexShader: starVertex,
+        fragmentShader: starFragment,
+        uniforms: {
+          uTime: { value: 0 },
+          uMotion: { value: options.reducedMotion ? 0 : 1 },
+          uStarColor: { value: new THREE.Color("#F7FAFC") }
+        },
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      }));
+      stars = new THREE.Points(starGeo, starMat);
+      scene.add(stars);
+
+      const moonGeo = own(new THREE.SphereGeometry(1.2, 24, 24));
+      const moonMat = own(new THREE.MeshBasicMaterial({ color: "#F7FAFC" }));
+      moon = new THREE.Mesh(moonGeo, moonMat);
+      moon.position.set(-15, 10, -50);
+      scene.add(moon);
+
+      const haloCanvas = document.createElement("canvas");
+      haloCanvas.width = 128; haloCanvas.height = 128;
+      const hCtx = haloCanvas.getContext("2d")!;
+      const grad = hCtx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grad.addColorStop(0, "rgba(247, 250, 252, 0.75)");
+      grad.addColorStop(0.3, "rgba(247, 250, 252, 0.25)");
+      grad.addColorStop(1, "rgba(247, 250, 252, 0.0)");
+      hCtx.fillStyle = grad; hCtx.fillRect(0, 0, 128, 128);
+
+      const haloTex = own(new THREE.CanvasTexture(haloCanvas));
+      const haloMat = own(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false }));
+      halo = new THREE.Sprite(haloMat);
+      halo.position.copy(moon.position);
+      halo.scale.set(12, 12, 1);
+      scene.add(halo);
+    }
 
     // One 1K locally generated silhouette texture shared by six trees, no asset downloads.
     const atlas = document.createElement("canvas"); atlas.width = 1024; atlas.height = 512;
@@ -138,15 +210,16 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
     const grassUniforms = {
       uTime: { value: 0 }, uMotion: { value: options.reducedMotion ? 0 : 1 },
       uPointer: { value: new THREE.Vector3(0,0,0) }, uInfluence: { value: 0 },
-      uRootColor: { value: new THREE.Color("#1f3526") },
-      uMidColor: { value: new THREE.Color("#707c42") },
-      uTipColor: { value: new THREE.Color("#d1b778") },
+      uGustX: { value: 0 }, uGustStrength: { value: 0 },
+      uRootColor: { value: new THREE.Color(isNight ? "#2E6E6A" : "#1f3526") },
+      uMidColor: { value: new THREE.Color(isNight ? "#7FA6B8" : "#707c42") },
+      uTipColor: { value: new THREE.Color(isNight ? "#F7FAFC" : "#d1b778") },
       uFogColor: { value: haze },
     };
     const grassMaterial = own(new THREE.ShaderMaterial({ uniforms: grassUniforms, vertexShader: grassVertex, fragmentShader: grassFragment, side: THREE.DoubleSide }));
     // Eight spatial tiles permit real frustum culling: at most eight grass draw calls.
     const grassTiles: THREE.InstancedBufferGeometry[] = [];
-    const capacity = options.mobile ? 3500 : 12500;
+    const capacity = 12500;
     for (let tile = 0; tile < 8; tile++) {
       const geometry = own(new THREE.InstancedBufferGeometry());
       geometry.setAttribute("position", new THREE.Float32BufferAttribute([-.5,0,0,.5,0,0,-.34,.4,0,.34,.4,0,-.16,.78,0,.16,.78,0,0,1,0],3));
@@ -165,7 +238,12 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
       grassTiles.push(geometry);scene.add(new THREE.Mesh(geometry,grassMaterial));
     }
 
-    const cloudUniforms={uTime:{value:0},uDetail:{value:1}};
+    const cloudUniforms={
+      uTime:{value:0},
+      uDetail:{value:1},
+      uCloudDark:{value: new THREE.Color(isNight ? "#10182B" : "#857a5e")},
+      uCloudLight:{value: new THREE.Color(isNight ? "#7FA6B8" : "#f0c987")}
+    };
     const cloudMaterial=own(new THREE.ShaderMaterial({uniforms:cloudUniforms,vertexShader:cloudVertex,fragmentShader:cloudFragment,transparent:true,depthWrite:false}));
     const cloudGeometry=own(new THREE.PlaneGeometry(85,18));
     const clouds=[new THREE.Mesh(cloudGeometry,cloudMaterial),new THREE.Mesh(cloudGeometry,cloudMaterial)];
@@ -177,9 +255,14 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
     const target=new THREE.Vector2(), pointer=new THREE.Vector2(), origin=new THREE.Vector2(), raycaster=new THREE.Raycaster();
     const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.35), hit=new THREE.Vector3();
     let hover=false, progress=0;
+
+    let gustActive = false;
+    let gustDir = 0;
+    let gustX = 0;
+    let gustStrength = 0;
     const resize=()=>{
       rect=hero.getBoundingClientRect();heroHeight=rect.height;heroTop=rect.top+scrollY;
-      const cap=options.mobile ? (quality==="high" ? 1 : .8) : (quality==="high" ? 1.5 : 1);
+      const cap=quality==="high" ? 2 : 1;
       gl.setPixelRatio(Math.min(devicePixelRatio,lowResolution ? .7 : cap));
       gl.setSize(host.clientWidth,host.clientHeight,false);
       camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();
@@ -187,17 +270,29 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
     };
     const setQuality=(next:HeroQuality, fromUser=false)=>{
       quality=next;manual=fromUser || manual;slowTime=0;warmup=0;lowResolution=false;
-      const count=options.mobile ? (next==="high" ? 3500 : 1500) : (next==="high" ? 12500 : 4000);
+      const count=next==="high" ? 12500 : 4000;
       grassTiles.forEach(tile=>{tile.instanceCount=count});
       clouds[1].visible=next==="high";cloudUniforms.uDetail.value=next==="high" ? 1 : 0;
-      const old=terrain.geometry; terrain.geometry=makeTerrain(next==="high" && !options.mobile ? 100 : 40);old.dispose();resources.delete(old);
+      const old=terrain.geometry; terrain.geometry=makeTerrain(next==="high" ? 100 : 40);old.dispose();resources.delete(old);
       host.dataset.quality=next;host.dataset.blades=String(count*8);
+      if (isNight) {
+        if (stars) stars.visible = next === "high";
+        if (moon) moon.visible = next === "high";
+        if (halo) halo.visible = next === "high";
+      }
       options.onQuality(next);resize();
     };
     function schedule() { if(!frame && !disposed && visible && !document.hidden) frame=requestAnimationFrame(render); }
-    const onScroll=()=>{progress=clamp((scrollY-heroTop)/heroHeight,0,1);schedule()};
+    const onScroll=()=>{
+      if (isNight) {
+        progress = hero.scrollTop / heroHeight; // internal scroll if it's a menu
+      } else {
+        progress=clamp((scrollY-heroTop)/heroHeight,0,1);
+      }
+      schedule()
+    };
     const onPointer=(event:PointerEvent)=>{
-      if(options.mobile || reduced || event.pointerType==="touch")return;
+      if(reduced)return;
       target.set(clamp((event.clientX-rect.left)/rect.width*2-1,-1,1),clamp(1-(event.clientY-(heroTop-scrollY))/heroHeight*2,-1,1));
       hover=true;schedule();
     };
@@ -228,6 +323,53 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
         skyUniforms.sunPosition.value.copy(sunDirection);light.position.copy(sunDirection).multiplyScalar(60);
         grassUniforms.uTime.value=elapsed;grassUniforms.uMotion.value=reduced ? 0 : 1;
         cloudUniforms.uTime.value=elapsed;
+
+        if (gustActive) {
+          gustX += gustDir * dt * 95.0;
+          gustStrength -= dt * 2.2;
+          if (gustStrength <= 0 || Math.abs(gustX) > 70) {
+            gustActive = false; gustStrength = 0;
+          }
+        }
+        grassUniforms.uGustX.value = gustX;
+        grassUniforms.uGustStrength.value = gustStrength;
+
+        if (isNight && stars) {
+          (stars.material as THREE.ShaderMaterial).uniforms.uTime.value = elapsed;
+          (stars.material as THREE.ShaderMaterial).uniforms.uMotion.value = reduced ? 0 : 1;
+          if (halo) halo.material.opacity = 0.65 + Math.sin(elapsed * 0.35) * 0.12;
+
+          if (!reduced) {
+            shootingTimer += dt;
+            if (shootingTimer > 14) {
+              shootingTimer = 0;
+              if (shootingStar) {
+                scene.remove(shootingStar);
+                shootingStar.geometry.dispose();
+                (shootingStar.material as THREE.Material).dispose();
+              }
+              const pts: THREE.Vector3[] = [];
+              const sx = (Math.random() - 0.5) * 40 - 10;
+              const sy = 12 + Math.random() * 6;
+              const sz = -45 - Math.random() * 20;
+              for (let i = 0; i < 15; i++) {
+                const t = i / 15;
+                pts.push(new THREE.Vector3(sx + t * 5.0, sy - t * 3.5, sz + t * 2.0));
+              }
+              shootingStar = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({
+                color: "#D9C08A", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false
+              }));
+              scene.add(shootingStar);
+            }
+            if (shootingStar) {
+              shootingStar.position.x += dt * 32.0;
+              shootingStar.position.y -= dt * 22.0;
+              const mat = shootingStar.material as THREE.LineBasicMaterial;
+              mat.opacity -= dt * 1.2;
+              if (mat.opacity <= 0) { scene.remove(shootingStar); shootingStar = null; }
+            }
+          }
+        }
         if(hover&&!reduced) {
           raycaster.setFromCamera(pointer,camera);
           const intersection=raycaster.ray.intersectPlane(groundPlane,hit);
@@ -252,6 +394,17 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
       } catch { dispose();options.onFailure(); }
     }
     setQuality(quality);onScroll();
-    return {setQuality, setReducedMotion:(value)=>{reduced=value;pointer.set(0,0);target.set(0,0);hover=false;schedule()},dispose};
+    return {
+      setQuality,
+      setReducedMotion:(value)=>{reduced=value;pointer.set(0,0);target.set(0,0);hover=false;schedule()},
+      triggerGust: (side) => {
+        gustActive = true;
+        gustDir = -side;
+        gustX = side * 45;
+        gustStrength = 2.8;
+        schedule();
+      },
+      dispose
+    };
   } catch(error) { dispose();throw error; }
 }
