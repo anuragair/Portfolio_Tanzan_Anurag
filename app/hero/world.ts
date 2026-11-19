@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { Sky } from "three/addons/objects/Sky.js";
 import { cloudFragment, cloudVertex, grassFragment, grassVertex, starFragment, starVertex } from "./shaders";
 
 export type HeroQuality = "high" | "low";
@@ -21,6 +20,26 @@ interface Options {
 // Shared by the CPU terrain and grass roots so blades never float above the ground.
 const heightAt = (x: number, z: number) => Math.sin(x * .075 + z * .045) * .52 + Math.cos(z * .085) * .28 + Math.sin(x * .2 - z * .11) * .09;
 const clamp = THREE.MathUtils.clamp;
+
+// Deterministic 2D gradient noise keeps the mountain silhouette procedural without
+// adding a noise dependency to the initial bundle.
+const hash2 = (x: number, y: number, seed: number) => {
+  const value = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
+  return value - Math.floor(value);
+};
+const perlin2 = (x: number, y: number, seed: number) => {
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const fade = (value: number) => value * value * value * (value * (value * 6 - 15) + 10);
+  const gradient = (ix: number, iy: number, dx: number, dy: number) => {
+    const angle = hash2(ix, iy, seed) * Math.PI * 2;
+    return Math.cos(angle) * dx + Math.sin(angle) * dy;
+  };
+  const sx = fade(fx), sy = fade(fy);
+  const nx0 = THREE.MathUtils.lerp(gradient(x0, y0, fx, fy), gradient(x0 + 1, y0, fx - 1, fy), sx);
+  const nx1 = THREE.MathUtils.lerp(gradient(x0, y0 + 1, fx, fy - 1), gradient(x0 + 1, y0 + 1, fx - 1, fy - 1), sx);
+  return THREE.MathUtils.lerp(nx0, nx1, sy) * 1.7;
+};
+const mountainNoise = (x: number, y: number, seed: number) => perlin2(x, y, seed) * .62 + perlin2(x * 2.1, y * 2.1, seed + 11) * .25 + perlin2(x * 4.2, y * 4.2, seed + 23) * .13;
 
 export function createHero(host: HTMLDivElement, options: Options): HeroController {
   const isNight = options.theme === "night";
@@ -45,40 +64,101 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
     const gl = renderer;
     gl.outputColorSpace = THREE.SRGBColorSpace;
     gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = isNight ? .55 : .52;
+    gl.toneMappingExposure = isNight ? .34 : .42;
     host.appendChild(gl.domElement);
     const scene = new THREE.Scene();
-    if (isNight) scene.background = new THREE.Color("#10182B");
-    const haze = new THREE.Color(isNight ? "#7FA6B8" : "#b1a483");
-    scene.fog = new THREE.Fog(haze, 24, 155);
+    const haze = new THREE.Color(isNight ? "#354b61" : "#9b786f");
+    scene.fog = new THREE.Fog(haze, 30, 185);
     const camera = new THREE.PerspectiveCamera(46, 1, .1, 600);
     camera.position.set(0, 3.1, 13);
     camera.lookAt(0, 4.3, -45);
 
-    const sky = new Sky();
-    own(sky.geometry); own(sky.material);
-    sky.scale.setScalar(450);
-    const skyUniforms = sky.material.uniforms;
-    skyUniforms.turbidity.value = 12;
-    skyUniforms.rayleigh.value = 2.2;
-    skyUniforms.mieCoefficient.value = .008;
-    skyUniforms.mieDirectionalG.value = .84;
-    // Two bounded, lightweight planes below replace the Sky model's cloud computation.
-    skyUniforms.cloudCoverage.value = 0;
-    if (!isNight) scene.add(sky);
-
     const sunDirection = new THREE.Vector3(.34, .042, -1).normalize();
-    skyUniforms.sunPosition.value.copy(sunDirection);
+    const skyUniforms = {
+      uHorizon: { value: new THREE.Color(isNight ? "#6e7891" : "#e2a06f") },
+      uMid: { value: new THREE.Color(isNight ? "#334d68" : "#456b69") },
+      uZenith: { value: new THREE.Color(isNight ? "#111a35" : "#202b4b") },
+      uSunDirection: { value: sunDirection.clone() },
+      uSunColor: { value: new THREE.Color(isNight ? "#b9c5e2" : "#ffd08b") },
+    };
+    const skyMaterial = own(new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vSkyDirection;
+        void main() {
+          vSkyDirection = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uHorizon;
+        uniform vec3 uMid;
+        uniform vec3 uZenith;
+        uniform vec3 uSunDirection;
+        uniform vec3 uSunColor;
+        varying vec3 vSkyDirection;
+        void main() {
+          vec3 direction = normalize(vSkyDirection);
+          float height = clamp(direction.y * .5 + .5, 0.0, 1.0);
+          vec3 color = mix(uHorizon, uMid, smoothstep(.02, .42, height));
+          color = mix(color, uZenith, smoothstep(.38, .94, height));
+          float sun = pow(max(dot(direction, normalize(uSunDirection)), 0.0), 48.0);
+          color += uSunColor * sun * .22;
+          gl_FragColor = vec4(color, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    }));
+    const sky = new THREE.Mesh(own(new THREE.SphereGeometry(450, 32, 16)), skyMaterial);
+    sky.renderOrder = -10;
+    scene.add(sky);
 
-    const light = new THREE.DirectionalLight(isNight ? "#F7FAFC" : "#ffdfa1", isNight ? 0.3 : 2.0);
+    const light = new THREE.DirectionalLight(isNight ? "#c9d8f2" : "#ffc27d", isNight ? 0.22 : 1.15);
     light.position.copy(sunDirection).multiplyScalar(60);
 
     const hemiLight = new THREE.HemisphereLight(
-      isNight ? "#2E6E6A" : "#ddd4b4",
+      isNight ? "#314f67" : "#b7a07d",
       isNight ? "#10182B" : "#283525",
-      isNight ? 1.2 : 1.65
+      isNight ? .8 : .82
     );
     scene.add(light, hemiLight);
+
+    const rayMaterial = own(new THREE.ShaderMaterial({
+      uniforms: { uOpacity: { value: isNight ? .08 : .18 }, uTime: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        varying vec2 vRayUv;
+        void main() {
+          vRayUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uOpacity;
+        uniform float uTime;
+        varying vec2 vRayUv;
+        void main() {
+          vec2 p = vRayUv - .5;
+          float distanceFromSun = length(p * vec2(1.0, .72));
+          float angle = atan(p.y, p.x);
+          float rays = pow(max(cos(angle * 9.0 + sin(uTime * .08) * .12), 0.0), 24.0);
+          float veil = (1.0 - smoothstep(.04, .74, distanceFromSun)) * (1.0 - smoothstep(.02, .56, abs(p.x)));
+          float alpha = rays * veil * uOpacity;
+          if (alpha < .002) discard;
+          gl_FragColor = vec4(1.0, .63, .32, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    }));
+    const sunRays = new THREE.Mesh(own(new THREE.PlaneGeometry(72, 48)), rayMaterial);
+    sunRays.renderOrder = -5;
+    scene.add(sunRays);
 
     const makeTerrain = (segments: number) => {
       const geometry = own(new THREE.PlaneGeometry(160, 130, segments, Math.round(segments * .8)));
@@ -104,23 +184,41 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
     const terrain = new THREE.Mesh(makeTerrain(72), own(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
     scene.add(terrain);
 
-    // Kilimanjaro's broad, flattened volcanic summit, with two receding foothill layers.
-    const mountain = (points: number[][], color: string, z: number) => {
-      const outline = new THREE.Shape();
-      outline.moveTo(points[0][0], -4);
-      points.forEach(([x, y]) => outline.lineTo(x, y));
-      outline.lineTo(points[points.length - 1][0], -4); outline.closePath();
-      const mesh = new THREE.Mesh(own(new THREE.ShapeGeometry(outline)), own(new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })));
-      mesh.position.z = z; scene.add(mesh); return mesh;
-    };
-    mountain([[-100,1],[-72,3],[-58,4],[-43,7],[-31,12],[-26,16.2],[-23,17],[-12,17.3],[-7,15.9],[1,9],[17,5],[48,2],[90,0]], isNight ? "#182236" : "#8c9280", -118);
-    mountain([[-100,0],[-64,1],[-41,2.7],[-22,4],[-6,3.2],[16,5],[34,3],[64,1],[100,0]], isNight ? "#121A2A" : "#707b62", -84);
-    mountain([[-90,0],[-55,1],[-33,2],[-10,.9],[15,1.3],[38,2.8],[68,1],[95,0]], isNight ? "#0D131F" : "#58634b", -65);
-    const snowShape = new THREE.Shape();
-    [[-28,14.3],[-26,16.2],[-23,17],[-12,17.3],[-7,15.9],[-4,13.6],[-10,14.5],[-12,14],[-17,15.1],[-20,14.6],[-24,15]].forEach(([x,y],i)=>i ? snowShape.lineTo(x,y) : snowShape.moveTo(x,y));
-    snowShape.closePath();
-    const snow = new THREE.Mesh(own(new THREE.ShapeGeometry(snowShape)), own(new THREE.MeshBasicMaterial({ color: isNight ? "#F7FAFC" : "#c1bda3", side: THREE.DoubleSide })));
-    snow.position.z = -117.9; scene.add(snow);
+    const mountainConfigs = [
+      { z: -122, depth: 42, base: -.4, height: 19, seed: 7, color: isNight ? "#28344c" : "#89918a" },
+      { z: -94, depth: 36, base: -.7, height: 14, seed: 19, color: isNight ? "#1d2940" : "#687966" },
+      { z: -68, depth: 30, base: -.9, height: 9, seed: 31, color: isNight ? "#151f34" : "#4d604d" },
+    ];
+    const mountainRanges = mountainConfigs.map(config => {
+      const materialColor = new THREE.Color(config.color);
+      const makeRange = (segments: number) => {
+        const geometry = own(new THREE.PlaneGeometry(210, config.depth, segments, Math.max(10, Math.round(segments * .22))));
+        geometry.rotateX(-Math.PI / 2);
+        const position = geometry.attributes.position;
+        const colors = new Float32Array(position.count * 3);
+        const vertexColor = new THREE.Color();
+        for (let i = 0; i < position.count; i++) {
+          const x = position.getX(i), localZ = position.getZ(i);
+          const edge = Math.pow(clamp(1 - Math.abs(x) / 112, 0, 1), .55);
+          const ridge = clamp(.52 + mountainNoise(x * .032 + config.seed, localZ * .07, config.seed), 0, 1);
+          const spires = Math.max(0, mountainNoise(x * .075 + config.seed * 2, localZ * .12, config.seed + 4));
+          const depthLift = 1 - Math.abs(localZ) / config.depth * .28;
+          const y = config.base + config.height * edge * depthLift * (.18 + ridge * .58 + spires * .2);
+          position.setY(i, y);
+          const lit = clamp((y - config.base) / config.height, 0, 1);
+          vertexColor.copy(materialColor).lerp(new THREE.Color(isNight ? "#75839a" : "#c0b79e"), lit * .22 + (1 - edge) * .13);
+          vertexColor.toArray(colors, i * 3);
+        }
+        geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        geometry.computeVertexNormals();
+        return geometry;
+      };
+      const mesh = new THREE.Mesh(makeRange(options.quality === "high" ? 84 : 48), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: true }));
+      mesh.position.z = config.z;
+      mesh.userData.makeRange = makeRange;
+      scene.add(mesh);
+      return mesh;
+    });
 
     // Night Sky Elements
     let stars: THREE.Points | undefined;
@@ -274,6 +372,12 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
       grassTiles.forEach(tile=>{tile.instanceCount=count});
       clouds[1].visible=next==="high";cloudUniforms.uDetail.value=next==="high" ? 1 : 0;
       const old=terrain.geometry; terrain.geometry=makeTerrain(next==="high" ? 100 : 40);old.dispose();resources.delete(old);
+      mountainRanges.forEach(mountain => {
+        const oldMountain = mountain.geometry;
+        const makeRange = mountain.userData.makeRange as (segments: number) => THREE.PlaneGeometry;
+        mountain.geometry = makeRange(next === "high" ? 84 : 48);
+        oldMountain.dispose(); resources.delete(oldMountain);
+      });
       host.dataset.quality=next;host.dataset.blades=String(count*8);
       if (isNight) {
         if (stars) stars.visible = next === "high";
@@ -320,7 +424,11 @@ export function createHero(host: HTMLDivElement, options: Options): HeroControll
         camera.lookAt(pointer.x*1.2,4.3+pointer.y*.1+p*1.6,-45);
         const azimuth=.33+pointer.x*.087, elevation=.042+pointer.y*.008;
         sunDirection.set(Math.sin(azimuth),elevation,-Math.cos(azimuth)).normalize();
-        skyUniforms.sunPosition.value.copy(sunDirection);light.position.copy(sunDirection).multiplyScalar(60);
+        skyUniforms.uSunDirection.value.copy(sunDirection);
+        sunRays.position.copy(sunDirection).multiplyScalar(104);
+        sunRays.lookAt(camera.position);
+        rayMaterial.uniforms.uTime.value = elapsed;
+        light.position.copy(sunDirection).multiplyScalar(60);
         grassUniforms.uTime.value=elapsed;grassUniforms.uMotion.value=reduced ? 0 : 1;
         cloudUniforms.uTime.value=elapsed;
 

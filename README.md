@@ -14,12 +14,13 @@ An immersive portfolio built around a Tanzania-inspired savanna landscape. The H
 
 The Hero presents an optimized 3D grassland scene with procedural terrain, instanced grass, acacia silhouettes, mountain haze, atmospheric fog, grain, and responsive pointer interaction.
 
-Opening the menu reveals a full-screen elevated map view of the same world:
+Opening the menu reveals a full-screen field console built around the supplied forest-and-mountains environment:
 
 - Daylight ivory, sage, olive, khaki, and warm sand palette
-- Interactive waypoints for Home, About, Selected Work, Expertise, Experience, and Contact
-- Camera focus changes on marker hover and click
-- Winding savanna trail, mountain layers, dust particles, grass motion, and compass HUD
+- Model-led terrain view with a forest-and-mountains environment as the primary visual anchor
+- Interactive route markers for Home, About, Selected Work, Expertise, Experience, and Contact
+- Camera focus changes on marker hover, keyboard focus, and click
+- Terrain grid, dust particles, grass motion, model readout, and compass HUD
 - A low-quality scene mode for constrained desktop devices; touch and narrow environments receive a lightweight access panel
 - `prefers-reduced-motion` support
 - Keyboard navigation, visible focus states, Escape-to-close, focus trapping, and focus restoration
@@ -36,8 +37,8 @@ app/
 │   ├── shaders.ts                    Shared grass, cloud, and particle shaders
 │   └── hero.css                      Hero-specific styles
 ├── components/ui/menu/
-│   ├── SavannaMap.tsx                Menu map UI, markers, and fallback
-│   └── savanna-map-scene.ts           Lazy Three.js map scene
+│   ├── SavannaMap.tsx                Field console UI, route markers, and fallback
+│   └── savanna-map-scene.ts           Lazy Three.js terrain/model scene
 ├── experience-layer.tsx              Scroll reveals and pointer interactions
 ├── data.ts                            Portfolio content
 └── globals.css                       Design tokens and global layout system
@@ -47,6 +48,7 @@ app/
 
 - Three.js scenes are dynamically imported only when needed.
 - The menu map mounts on open and disposes its renderer and GPU resources on close.
+- The supplied GLB is loaded on demand, normalized, material-graded, and simplified in low-quality mode.
 - Grass uses instancing and shared shader uniforms instead of per-blade CPU updates.
 - Device memory, pointer type, save-data preference, viewport size, and reduced-motion settings influence quality.
 - Supported desktop devices can switch to a compact visual fallback with fewer particles/grass instances; unsupported touch and narrow environments skip WebGL entirely.

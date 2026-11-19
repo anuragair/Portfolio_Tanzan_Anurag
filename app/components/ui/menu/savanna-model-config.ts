@@ -4,6 +4,6 @@ export const SAVANNA_MODEL_SOURCE = "public/3d-model/Pine Forest Mountain Enviro
 
 export const SAVANNA_MODEL_VIEW = {
   anchor: { x: 24, z: -31 },
-  targetSize: 14,
-  screenRadius: 0.22,
+  targetSize: 20,
+  screenRadius: 0.32,
 } as const;

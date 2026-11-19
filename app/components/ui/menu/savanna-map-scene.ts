@@ -248,7 +248,7 @@ export function createSavannaMap(host: HTMLDivElement, options: { quality: "low"
       runtime.materials.forEach(material => { const record = material as THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean; userData: Record<string, unknown> }; record.opacity = runtime.fade; if (runtime.fade >= 1) { record.transparent = Boolean(record.userData.modelBaseTransparent); record.depthWrite = Boolean(record.userData.modelBaseDepthWrite); } }); (runtime.shadow.material as THREE.MeshBasicMaterial).opacity = runtime.fade * (.16 + reaction * .08);
       const proxyMaterial = runtime.proxy.material as THREE.MeshBasicMaterial; proxyMaterial.opacity = runtime.fade * reaction * .08; runtime.proxy.scale.setScalar(1 + reaction * .08);
     }
-    landmarks.forEach(item => { item.visible = !cull3DMarker(item); }); if (modelRuntime) modelRuntime.rig.visible = !cull3DMarker(modelRuntime.rig);
+    landmarks.forEach(item => { item.visible = !cull3DMarker(item); }); if (modelRuntime) modelRuntime.rig.visible = true;
     camera.lookAt(look); if (composer && quality === "high") composer.render(); else renderer.render(scene, camera); frame = requestAnimationFrame(animate);
   };
   frame = requestAnimationFrame(animate);

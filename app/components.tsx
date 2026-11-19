@@ -83,25 +83,27 @@ function MagneticMenuLink({ href, onClick, onMouseEnter, onFocus, children, link
 export function Nav() {
   const [open, setOpen] = useState(false);
   const savannaMapCtrlRef = useRef<SavannaMapController | null>(null);
-  const [activeSection, setActiveSection] = useState<MapSection | null>(null);
+  const [activeSection, setActiveSection] = useState<MapSection>("home");
   const menuRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
   const lastOpenRef = useRef(false);
-  const handleControllerReady = useCallback((ctrl: SavannaMapController) => {
+  const handleControllerReady = useCallback((ctrl: SavannaMapController | null) => {
     savannaMapCtrlRef.current = ctrl;
   }, []);
 
   useEffect(() => { document.body.classList.toggle("menu-open", open); return () => document.body.classList.remove("menu-open"); }, [open]);
 
   useEffect(() => {
+    let focusFrame = 0;
     if (open) {
       lastOpenRef.current = true;
-      requestAnimationFrame(() => firstLinkRef.current?.focus());
+      focusFrame = requestAnimationFrame(() => firstLinkRef.current?.focus());
     } else if (lastOpenRef.current) {
       lastOpenRef.current = false;
       toggleRef.current?.focus();
     }
+    return () => cancelAnimationFrame(focusFrame);
   }, [open]);
 
   useEffect(() => {
@@ -140,22 +142,26 @@ export function Nav() {
 
   return <header className="nav">
     <a className="mark" href="#top" aria-label="Anurag, home">A<span>°</span></a>
-    <button ref={toggleRef} className="menu-button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="main-menu"><span>{open ? "CLOSE" : "MENU"}</span><i /></button>
-    <nav ref={menuRef} id="main-menu" className={open ? "menu active" : "menu"} aria-label="Main navigation">
+    <button ref={toggleRef} className="menu-button" onClick={() => setOpen(value => !value)} aria-expanded={open} aria-controls="main-menu"><span>{open ? "CLOSE" : "MENU"}</span><i /></button>
+    <nav ref={menuRef} id="main-menu" className={open ? "menu active" : "menu"} aria-hidden={!open} inert={!open} aria-label="Main navigation">
+      <div className="menu-shell">
       <div className="menu-heading"><p>EXPLORE / 2026</p><span>07.9169° S&nbsp;&nbsp; / &nbsp;&nbsp;39.2243° E</span></div>
+      <div className="menu-body">
       <div className="menu-links">
         <span className="menu-index">00 — ORIGIN</span>
-        <MagneticMenuLink href="#top" onClick={closeMenu} onMouseEnter={() => handleLinkHover("home")} onFocus={() => handleLinkHover("home")}>Home</MagneticMenuLink>
+        <MagneticMenuLink href="#top" linkRef={firstLinkRef} onClick={closeMenu} onMouseEnter={() => handleLinkHover("home")} onFocus={() => handleLinkHover("home")}>Home</MagneticMenuLink>
         <span className="menu-index">01 — FIELD NOTES</span>
-        <MagneticMenuLink href="#about" linkRef={firstLinkRef} onClick={closeMenu} onMouseEnter={() => handleLinkHover("about")} onFocus={() => handleLinkHover("about")}>About</MagneticMenuLink>
+        <MagneticMenuLink href="#about" onClick={closeMenu} onMouseEnter={() => handleLinkHover("about")} onFocus={() => handleLinkHover("about")}>About</MagneticMenuLink>
         <MagneticMenuLink href="#work" onClick={closeMenu} onMouseEnter={() => handleLinkHover("work")} onFocus={() => handleLinkHover("work")}>Selected work</MagneticMenuLink>
         <MagneticMenuLink href="#expertise" onClick={closeMenu} onMouseEnter={() => handleLinkHover("expertise")} onFocus={() => handleLinkHover("expertise")}>Expertise</MagneticMenuLink>
         <MagneticMenuLink href="#experience" onClick={closeMenu} onMouseEnter={() => handleLinkHover("experience")} onFocus={() => handleLinkHover("experience")}>Experience</MagneticMenuLink>
         <span className="menu-index">02 — BASECAMP</span>
         <MagneticMenuLink href="#contact" onClick={closeMenu} onMouseEnter={() => handleLinkHover("contact")} onFocus={() => handleLinkHover("contact")}>Contact</MagneticMenuLink>
       </div>
+      <div className="menu-stage" aria-hidden="true"><span className="menu-stage-kicker">LIVE TERRAIN / FIELD 01</span><span className="menu-stage-line"/><SavannaMap open={open} active={activeSection} onHover={setActiveSection} onSelect={selectFromMap} onControllerReady={handleControllerReady} /></div>
+      </div>
       <div className="menu-footer"><span>THE HORIZON IS OPEN</span><span>ENGINEERED WITH INTENT <b>↗</b></span></div>
-      <SavannaMap open={open} active={activeSection} onHover={setActiveSection} onSelect={selectFromMap} onControllerReady={handleControllerReady} />
+      </div>
     </nav>
   </header>;
 }

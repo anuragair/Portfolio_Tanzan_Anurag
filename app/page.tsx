@@ -2,12 +2,11 @@ import { expertise, experience, projects } from "./data";
 import { Cursor, Landscape, Nav } from "./components";
 import HeroScene from "./hero-scene";
 import ExperienceLayer from "./experience-layer";
-import CapabilityGate from "./capability-gate";
 import type { CSSProperties } from "react";
 import "./hero/hero.css";
 
 export default function Home() {
- return <CapabilityGate><main id="top"><Nav/><Cursor/><ExperienceLayer/>
+ return <main id="top"><Nav/><Cursor/><ExperienceLayer/>
   <section className="hero" aria-labelledby="hero-title"><Landscape/><HeroScene/>
     <div className="hero-kicker"><span>07.9169° S</span><span>DIGITAL TERRITORY</span><span>39.2243° E</span></div>
     <h1 id="hero-title"><span className="hero-small">ENGINEERING</span><span className="hero-name-mask"><span className="hero-name">ANURAG</span></span></h1>
@@ -31,5 +30,5 @@ export default function Home() {
 
   <section className="contact" id="contact"><div className="contact-sun" aria-hidden="true"/><p className="eyebrow">05 / BASECAMP</p><p className="contact-note">THE HORIZON IS OPEN</p><h2>Let’s build<br/>something <em>alive.</em></h2><a href="mailto:hello@anurag.dev" className="contact-link">START A CONVERSATION <span>↗</span></a></section>
   <footer><a className="mark" href="#top">A<span>°</span></a><p>ENGINEERED WITH INTENT<br/>© 2026 ANURAG</p><div><a href="#">LINKEDIN</a><a href="#">GITHUB</a><a href="#top">BACK TO TOP ↑</a></div></footer>
- </main></CapabilityGate>;
+ </main>;
 }
