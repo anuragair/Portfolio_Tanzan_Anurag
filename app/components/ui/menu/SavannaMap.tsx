@@ -11,7 +11,7 @@ const sections: Array<{ id: MapSection; label: string; number: string; x: string
   { id: "about", label: "About", number: "01", x: "55%", y: "44%", detail: "Field notes on the engineer behind the work." },
   { id: "work", label: "Selected work", number: "02", x: "65%", y: "57%", detail: "Systems and products built in unfamiliar terrain." },
   { id: "expertise", label: "Expertise", number: "03", x: "74%", y: "35%", detail: "The tools for moving from idea to scale." },
-  { id: "experience", label: "Experience", number: "04", x: "83%", y: "55%", detail: "A route through the years and the lessons." },
+  { id: "experience", label: "Routing lab", number: "04", x: "83%", y: "55%", detail: "Try the load balancer’s routing algorithm." },
   { id: "contact", label: "Contact", number: "05", x: "92%", y: "72%", detail: "Start a conversation at basecamp." },
 ];
 

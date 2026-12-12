@@ -166,3 +166,26 @@
   .menu-stage .map-compass,.menu-stage .map-quality{display:none}
   .menu-footer{order:3;margin-top:0}
 }
+
+.routing-demo{align-self:center;min-width:0;padding:clamp(20px,4vw,56px);background:#203328;color:#f4efd9;border:1px solid #738471}
+.routing-demo h3{font:400 clamp(32px,4vw,60px)/1.05 Georgia,serif;margin:24px 0 12px}
+.routing-demo p{line-height:1.6}
+.server-pool{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:28px 0}
+.routing-demo button{cursor:pointer;color:inherit;border:1px solid #94a38b;background:transparent;padding:12px 4px}
+.server-pool strong,.routing-demo output{display:block;font:12px/1.6 monospace}
+.server-pool button[aria-pressed=true]{background:#dce2bd;color:#203328}
+.routing-demo .connect{padding:12px 18px;border-color:#dfc38f;color:#f7dba6}
+.routing-demo .connect:disabled{opacity:.5;cursor:default}
+.routing-demo output{margin-top:16px}
+.project-copy>div{gap:12px;flex-wrap:wrap}
+@media(max-width:760px){
+  .manifesto-grid,.expertise-intro,.experience,.project{grid-template-columns:minmax(0,1fr);gap:28px}
+  .sticky-title{position:static}
+  .section-head{display:block;margin-bottom:48px}
+  .section-head h2{text-align:left}
+  .project-copy>div{margin-top:24px}
+  .project-visual{height:48vw}
+  .contact-note{position:static}
+  .experience{padding-block:72px}
+  footer{flex-wrap:wrap;gap:20px}
+}

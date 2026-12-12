@@ -1,13 +1,7 @@
 export const projects = [
-  { id: "01", title: "Mawingu", year: "2025", category: "Cloud intelligence", tech: "Next.js · Go · Kubernetes", description: "A calm command surface for complex distributed infrastructure—turning live telemetry into decisions without the noise.", href: "#", tone: "moss" },
-  { id: "02", title: "Kijani Protocol", year: "2024", category: "Climate technology", tech: "TypeScript · Python · PostGIS", description: "An open data ecosystem that traces restoration work from satellite signal to verified impact on the ground.", href: "#", tone: "sand" },
-  { id: "03", title: "Nuru Engine", year: "2024", category: "Applied AI", tech: "React · Rust · WebGPU", description: "A privacy-first inference engine built for speed, clarity, and the difficult edge cases that live outside the lab.", href: "#", tone: "night" },
+  { id: "01", title: "TCP Load Balancer", year: "2026", category: "Network systems", tech: "C++17 · Asio · CMake", description: "A reverse proxy that keeps two streams moving on each connection. It forwards bytes in both directions and rotates new connections across healthy backends. When a backend connection fails, the selector skips that server on subsequent attempts.", href: "https://github.com/anuragair/LoadBalancer", tone: "moss" },
+  { id: "02", title: "Shadow Zone", year: "2025", category: "Web application", tech: "JavaScript · Express · MongoDB", description: "A shared workspace for notes and reminders. A vanilla JavaScript interface talks to an Express backend, with MongoDB for persistence and email verification and password recovery for accounts.", href: "https://github.com/anuragair/shadow-zone", tone: "sand" },
+  { id: "03", title: "Savanna Portfolio", year: "2026", category: "Creative development", tech: "Next.js · Three.js · TypeScript", description: "The landscape behind this page starts in CSS. An independently loaded Three.js scene adds depth, and the navigation map shares its active destination with the text menu so both paths lead to the same section.", href: "https://github.com/anuragair/Portfolio_Tanzan_Anurag", tone: "night" },
 ] as const;
 
-export const expertise = ["Full-stack development", "System design", "Cloud architecture", "DevOps", "Applied AI", "Performance engineering"];
-
-export const experience = [
-  { period: "2023 — NOW", role: "Independent Engineer", place: "Remote / Worldwide", detail: "Designing and shipping ambitious products with founders and small, focused teams." },
-  { period: "2021 — 2023", role: "Senior Software Engineer", place: "Product Studio", detail: "Led full-stack systems from early prototype through resilient production scale." },
-  { period: "2019 — 2021", role: "Software Engineer", place: "Technology Lab", detail: "Built developer platforms, data systems, and the foundations for products to grow." },
-];
+export const expertise = ["Asynchronous TCP networking", "Node.js application development", "Interactive 3D on the web"];

@@ -1,3 +1,3 @@
 import type { NextConfig } from "next";
-const nextConfig: NextConfig = { poweredByHeader: false, outputFileTracingRoot: process.cwd() };
+const nextConfig: NextConfig = { output: "export", poweredByHeader: false, outputFileTracingRoot: process.cwd() };
 export default nextConfig;

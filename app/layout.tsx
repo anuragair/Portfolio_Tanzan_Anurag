@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Anurag — Engineer of Digital Ecosystems",
-  description: "Independent developer and engineer building resilient, thoughtful digital systems.",
-  metadataBase: new URL("https://anurag.dev"),
-  openGraph: { title: "Anurag — Engineer of Digital Ecosystems", description: "Technology, designed with the intelligence of the natural world.", type: "website" },
+  title: "Anurag Singh | Software Developer",
+  description: "Explore Anurag Singh’s C++ load balancer, collaborative notes app, and interactive Three.js portfolio.",
+  metadataBase: new URL("https://anuragair.me"),
+  openGraph: { title: "Anurag Singh | Software Developer", description: "Network systems, web applications, and interactive graphics by Anurag Singh.", type: "website" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

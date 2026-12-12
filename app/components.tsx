@@ -154,7 +154,7 @@ export function Nav() {
         <MagneticMenuLink href="#about" onClick={closeMenu} onMouseEnter={() => handleLinkHover("about")} onFocus={() => handleLinkHover("about")}>About</MagneticMenuLink>
         <MagneticMenuLink href="#work" onClick={closeMenu} onMouseEnter={() => handleLinkHover("work")} onFocus={() => handleLinkHover("work")}>Selected work</MagneticMenuLink>
         <MagneticMenuLink href="#expertise" onClick={closeMenu} onMouseEnter={() => handleLinkHover("expertise")} onFocus={() => handleLinkHover("expertise")}>Expertise</MagneticMenuLink>
-        <MagneticMenuLink href="#experience" onClick={closeMenu} onMouseEnter={() => handleLinkHover("experience")} onFocus={() => handleLinkHover("experience")}>Experience</MagneticMenuLink>
+        <MagneticMenuLink href="#experience" onClick={closeMenu} onMouseEnter={() => handleLinkHover("experience")} onFocus={() => handleLinkHover("experience")}>Routing lab</MagneticMenuLink>
         <span className="menu-index">02 — BASECAMP</span>
         <MagneticMenuLink href="#contact" onClick={closeMenu} onMouseEnter={() => handleLinkHover("contact")} onFocus={() => handleLinkHover("contact")}>Contact</MagneticMenuLink>
       </div>
