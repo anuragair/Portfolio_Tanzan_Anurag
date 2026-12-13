@@ -2,6 +2,7 @@
 
 import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 
+const ids = ["workshop","repobrain","work","about","contact"];
 const scenes = ["Workshop", "RepoBrain", "Projects", "Background", "Contact"];
 
 export default function SceneRail({ children }: { children: ReactNode }) {
@@ -76,12 +77,65 @@ export default function SceneRail({ children }: { children: ReactNode }) {
       stop();
       delete viewport.dataset.wheel;
     }
+    let drag: { x:number; left:number } | null=null;
+    function startDrag(e:PointerEvent){
+      if(e.pointerType!=="mouse" || e.button!==0 || innerWidth<900 || (e.target as HTMLElement).closest("button,a,input,pre"))return;
+      drag={x:e.clientX,left:viewport.scrollLeft};
+    }
+    function dragMove(e:PointerEvent){
+      if(!drag)return;
+      if(Math.abs(e.clientX-drag.x)<4&&!viewport.hasPointerCapture(e.pointerId))return;
+      viewport.setPointerCapture(e.pointerId);
+      viewport.dataset.dragging="true";
+      viewport.scrollLeft=drag.left+drag.x-e.clientX;
+    }
+    function endDrag(){drag=null;delete viewport.dataset.dragging}
+    function sync(){
+      const vertical=innerWidth<900;
+      const panels=Array.from(viewport.children);
+      const index=vertical?Math.max(0,panels.filter(el=>el.getBoundingClientRect().top<=innerHeight*.48).length-1):Math.round(viewport.scrollLeft/viewport.clientWidth);
+      setActive(index);
+      viewport.style.setProperty("--travel",String(vertical?0:Math.min(1,viewport.scrollLeft/viewport.clientWidth)));
+      document.querySelectorAll(".mast a").forEach(link=>{
+        const href=link.getAttribute("href");
+        const current=href==="#"+ids[index] || (index===1 && href==="#work");
+        if(current)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current");
+      });
+      const anchor=document.getElementById(location.hash.slice(1));
+      if(!panels[index]?.contains(anchor))history.replaceState(history.state,"","#"+ids[index]);
+    }
+    let timer=0;
+    function onScroll(){
+      viewport.dataset.explored="true";
+      try{sessionStorage.setItem("workshop-explored","1")}catch{}
+      clearTimeout(timer);
+      timer=window.setTimeout(sync,110);
+    }
+    const anchor=document.getElementById(location.hash.slice(1));
+    if(anchor)anchor.scrollIntoView({behavior:"instant",block:"start",inline:"start"});
+    try{if(sessionStorage.getItem("workshop-explored"))viewport.dataset.explored="true"}catch{}
+    sync();
+    viewport.addEventListener("pointerdown",startDrag);
+    window.addEventListener("pointermove",dragMove);
+    window.addEventListener("pointerup",endDrag);
+    window.addEventListener("pointercancel",endDrag);
+    viewport.addEventListener("scroll",onScroll);
+    window.addEventListener("scroll",onScroll);
+    window.addEventListener("resize",onScroll);
     viewport.addEventListener("wheel", wheel, { passive: false });
     document.addEventListener("pointerdown", stop, true);
     document.addEventListener("keydown", stop, true);
     viewport.addEventListener("touchstart", restoreTouch, { passive: true });
     return () => {
       stop();
+      clearTimeout(timer);
+      viewport.removeEventListener("pointerdown",startDrag);
+      window.removeEventListener("pointermove",dragMove);
+      window.removeEventListener("pointerup",endDrag);
+      window.removeEventListener("pointercancel",endDrag);
+      viewport.removeEventListener("scroll",onScroll);
+      window.removeEventListener("scroll",onScroll);
+      window.removeEventListener("resize",onScroll);
       observer.disconnect();
       viewport.removeEventListener("wheel", wheel);
       document.removeEventListener("pointerdown", stop, true);
@@ -102,7 +156,7 @@ export default function SceneRail({ children }: { children: ReactNode }) {
     {Children.toArray(children).map((child,i)=><div className="scene" key={scenes[i]} role="region" aria-label={scenes[i]} tabIndex={-1}><div className="scene-content">{child}</div></div>)}
   </main><nav className="rail-controls" aria-label="Scene navigation">
     <span aria-live="polite">{String(active+1).padStart(2,"0")} / 05　{scenes[active]}</span>
-    <div className="rail-track" aria-hidden="true">{scenes.map((name,i)=><i key={name} className={i===active?"current":""}/>)}</div>
+    <em className="scroll-hint" aria-hidden="true">scroll →</em><div className="rail-track" aria-hidden="true">{scenes.map((name,i)=><i key={name} className={i===active?"current":""}/>)}</div>
     <button type="button" aria-label="Previous scene" disabled={!active} onClick={()=>move(active-1)}>←</button>
     <button type="button" aria-label="Next scene" disabled={active===scenes.length-1} onClick={()=>move(active+1)}>→</button>
   </nav></>;
