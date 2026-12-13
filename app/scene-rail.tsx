@@ -22,6 +22,7 @@ export default function SceneRail({ children }: { children: ReactNode }) {
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (entry.isIntersecting) entry.target.classList.add("visited");
+        entry.target.classList.toggle("onscreen",entry.isIntersecting);
       }
     });
     Array.from(root.children).forEach(panel => observer.observe(panel));
@@ -51,7 +52,7 @@ export default function SceneRail({ children }: { children: ReactNode }) {
     }
 
     function wheel(event: WheelEvent) {
-      if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
+      if (innerWidth<900 || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
         stop();
         return;
       }
@@ -93,7 +94,7 @@ export default function SceneRail({ children }: { children: ReactNode }) {
     function sync(){
       const vertical=innerWidth<900;
       const panels=Array.from(viewport.children);
-      const index=vertical?Math.max(0,panels.filter(el=>el.getBoundingClientRect().top<=innerHeight*.48).length-1):Math.round(viewport.scrollLeft/viewport.clientWidth);
+      const index=vertical?(Math.ceil(scrollY+innerHeight)>=document.documentElement.scrollHeight ? panels.length-1 : Math.max(0,panels.filter(el=>el.getBoundingClientRect().top<=innerHeight*.48).length-1)):Math.round(viewport.scrollLeft/viewport.clientWidth);
       setActive(index);
       viewport.style.setProperty("--travel",String(vertical?0:Math.min(1,viewport.scrollLeft/viewport.clientWidth)));
       document.querySelectorAll(".mast a").forEach(link=>{
@@ -145,9 +146,9 @@ export default function SceneRail({ children }: { children: ReactNode }) {
   }, []);
 
   return <><main id="main" className="scene-rail" ref={rail} tabIndex={0}
-    aria-label="Portfolio scenes" onScroll={e => { const el=e.currentTarget; el.style.setProperty("--travel", String(Math.min(1,el.scrollLeft/el.clientWidth))); setActive(Math.round(el.scrollLeft/el.clientWidth)); }}
+    aria-label="Portfolio scenes" onScroll={e => { const el=e.currentTarget; if(innerWidth>=900) el.style.setProperty("--travel",String(Math.min(1,el.scrollLeft/el.clientWidth))); }}
     onKeyDown={e => {
-      if (e.altKey || e.ctrlKey || e.metaKey || !["ArrowRight","ArrowLeft"].includes(e.key)) return;
+      if (innerWidth<900 || e.altKey || e.ctrlKey || e.metaKey || !["ArrowRight","ArrowLeft"].includes(e.key)) return;
       e.preventDefault();
       const index = Math.min(scenes.length-1,Math.max(0,active+(e.key==="ArrowRight"?1:-1)));
       move(index);
@@ -156,7 +157,7 @@ export default function SceneRail({ children }: { children: ReactNode }) {
     {Children.toArray(children).map((child,i)=><div className="scene" key={scenes[i]} role="region" aria-label={scenes[i]} tabIndex={-1}><div className="scene-content">{child}</div></div>)}
   </main><nav className="rail-controls" aria-label="Scene navigation">
     <span aria-live="polite">{String(active+1).padStart(2,"0")} / 05　{scenes[active]}</span>
-    <em className="scroll-hint" aria-hidden="true">scroll →</em><div className="rail-track" aria-hidden="true">{scenes.map((name,i)=><i key={name} className={i===active?"current":""}/>)}</div>
+    <em className="scroll-hint" aria-hidden="true">scroll →</em><div className="rail-track" aria-hidden="true">{scenes.map((name,i)=><i key={name} className={i===active?"current":i<active?"past":""}/>)}</div>
     <button type="button" aria-label="Previous scene" disabled={!active} onClick={()=>move(active-1)}>←</button>
     <button type="button" aria-label="Next scene" disabled={active===scenes.length-1} onClick={()=>move(active+1)}>→</button>
   </nav></>;

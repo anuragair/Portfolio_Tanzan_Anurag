@@ -6,7 +6,7 @@ const strokes = {
   spark: "M60 1 L64 14 79 18 65 22 60 36 56 22 41 18 55 14 Z"
 };
 export function Ink({ shape }: { shape: keyof typeof strokes }) {
-  return <svg aria-hidden="true" className={'ink ink-'+shape} viewBox="0 0 120 40" fill="none"><path pathLength="1" d={strokes[shape]}/></svg>;
+  return <svg aria-hidden="true" className={'ink ink-'+shape} preserveAspectRatio="none" viewBox="0 0 120 40" fill="none"><path pathLength="1" d={strokes[shape]}/></svg>;
 }
 
 export function BenchArt() {

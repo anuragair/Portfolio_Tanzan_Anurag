@@ -16,3 +16,18 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:8;opaci
 .mast a[aria-current="location"]{color:#af071b;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}.mast .nav-contact[aria-current]{color:white;text-decoration-color:#ff6b79}
 .scene-rail{cursor:grab}.scene-rail[data-dragging]{cursor:grabbing;user-select:none}.scroll-hint{color:#a70018;font:italic bold 18px Georgia;transform:rotate(-5deg)}.scene-rail[data-explored]+nav .scroll-hint{opacity:0}
 @media(prefers-reduced-motion:no-preference){.scroll-hint{transition:opacity .3s}}
+:focus-visible{outline:2px solid var(--spray);outline-offset:4px}.studio{background:#0e2b25}.studio .label{color:#3af0b0}.face,.proxy{filter:grayscale(1)}.brand b,.skip{background:#111}.studio:hover{background:#0e2b25;color:#3af0b0}.availability{max-width:100%}.section-heading .mascot{margin-left:7px}.bench-art .draw-arrow{stroke:var(--spray)}
+.scene:not(.onscreen) .scene-content{content-visibility:auto;contain-intrinsic-size:auto 600px}.scene:not(.onscreen) *{animation-play-state:paused!important}
+@media(max-width:899px){
+html{scroll-padding-top:80px}
+body:has(.scene-rail){height:auto;min-height:100svh;overflow:visible;display:block}
+.mast{position:sticky;top:0;z-index:5;background:var(--bg);width:100%;padding:15px 5%}
+main.scene-rail{display:block;overflow:visible;width:100%;cursor:auto;scroll-snap-type:none}
+.scene{display:block;overflow:visible;scroll-snap-align:none}.scene-content{padding-block:30px}
+.scene .opening{padding-block:16px}.scene:nth-child(2) .scene-content{display:block}.scene .feature{grid-template-columns:1fr;margin:0}
+.cover-art{min-height:190px}.feature .cover-art img{width:140px}.feature .walk{padding:30px 5%}
+.scene .about{padding-bottom:0}.scene .contact{padding-top:0}.router{grid-template-columns:1fr;gap:10px}.router .route-path{gap:52px}
+.rail-controls{position:fixed;top:0;left:0;z-index:6;width:100%;border:0;padding:0;pointer-events:none}.rail-controls>*:not(.rail-track){display:none}.rail-controls .rail-track{margin:0;gap:1px}.rail-track i{height:3px}.rail-track .past{background:var(--spray)}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.opening{background:var(--bg)}.cover-title .ink-drip{height:22px}.ink-circle{stroke-width:1.4}.label i{background:var(--spray)}
