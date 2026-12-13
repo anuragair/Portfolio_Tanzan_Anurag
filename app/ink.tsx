@@ -18,3 +18,6 @@ export function Ticker() {
   const copy="SOFTWARE & AI ✳ CODEBASE EXPLORER ✳ COMPUTER VISION ✳ NETWORK SYSTEMS ✳ EXPERIMENTS ✳ ";
   return <div className="ticker" aria-hidden="true"><div>{[0,1].map(i=><span key={i}>{copy}</span>)}</div></div>;
 }
+export function Mascot() {
+  return <svg className="mascot" aria-hidden="true" viewBox="0 0 92 62" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"><g transform="rotate(-7 40 36)"><rect x="10" y="8" width="55" height="38" rx="5" fill="#f4f4f2"/><rect x="15" y="13" width="45" height="26" rx="4" fill="#111"/><path stroke="white" d="m23 20 5 4-5 2m18-6 5 4-5 2m-11 3q5 6 10 0"/><path d="m30 46-3 8h23l-4-8"/></g><path className="wave" stroke="#d0021b" d="m65 34 9-3 5-12m-3 6-3-6m6 5 5-5"/></svg>;
+}
