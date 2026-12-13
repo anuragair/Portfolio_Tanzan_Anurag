@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Anurag Singh | Software Developer",
-  description: "Explore Anurag Singh’s C++ load balancer, collaborative notes app, and interactive Three.js portfolio.",
+  title: "Anurag Kumar — Software & AI/ML Developer",
+  description: "Anurag Kumar’s engineering portfolio. Explore projects in generative AI, computer vision and asynchronous network systems.",
   metadataBase: new URL("https://anuragair.me"),
-  openGraph: { title: "Anurag Singh | Software Developer", description: "Network systems, web applications, and interactive graphics by Anurag Singh.", type: "website" },
+  alternates: { canonical: "/" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
