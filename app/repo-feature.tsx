@@ -1,23 +1,88 @@
 "use client";
 
-import { Ink } from "./ink";
 import { useState } from "react";
+import { Arrow } from "./ink";
 
 const stages = [
-  { label: "Repository", heading: "Read the source tree", detail: "An Express service fetches the repository data that will become the model’s context.", sample: ["src/", "  api/        request handlers", "  views/      dashboard components"] },
-  { label: "Prompt", heading: "Give the model a contract", detail: "The pipeline asks Gemini for a structured explanation of responsibilities and connections across the codebase.", sample: ["Given the supplied repository tree and files,", "identify entry points and module responsibilities.", "Trace one request end to end. Cite the file paths.", "Mark any missing evidence as unknown."] },
-  { label: "Overview", heading: "Make the result explorable", detail: "The React dashboard presents the analysis so a developer can choose where to start reading.", sample: ["Locate the request handler in the API layer.", "Follow repository data into the analysis service.", "Identify the dashboard that consumes the result."] },
+  {
+    label: "Repository",
+    heading: "Gather the source files",
+    detail: "An Express service fetches the GitHub tree and prepares repository files for analysis.",
+    sample: [
+      "src/",
+      "├─ api/       request handlers",
+      "├─ services/  analysis logic",
+      "└─ views/     dashboard components",
+    ],
+  },
+  {
+    label: "Prompt",
+    heading: "Ask for evidence",
+    detail: "A structured prompt gives Gemini the code and a consistent format for its explanation.",
+    sample: [
+      "Trace one request through the application.",
+      "List the modules involved and their roles.",
+      "Cite the paths that support each step.",
+      "Flag any missing evidence.",
+    ],
+  },
+  {
+    label: "Overview",
+    heading: "Follow a request",
+    detail: "A React dashboard presents the analysis as a starting point for reading the source.",
+    sample: [
+      "01  api/       accepts a repository URL",
+      "02  services/  analyzes the code",
+      "03  views/     presents the findings",
+    ],
+  },
 ];
 
 export default function RepoFeature() {
   const [selected, setSelected] = useState(0);
   const stage = stages[selected];
-  return <section className="feature" id="repobrain" aria-labelledby="feature-title">
-    <div className="cover"><div className="cover-line"><span>FEATURED BUILD</span><span>APPLIED AI</span></div>
-      <div className="cover-art"><i className="brain-node"/><div className="target" aria-hidden="true"/><img src="/marks/repobrain.webp" alt="" width="240" height="240"/></div>
-      <div className="cover-title"><h2 id="feature-title">RepoBrain<span>.</span><Ink shape="drip"/></h2><p>Codebase architecture explorer</p></div></div>
-    <div className="walk"><p className="label">IMPLEMENTATION WALKTHROUGH</p><h3>From source tree to system map.</h3><p>RepoBrain takes a GitHub repository and explains how its parts fit together.</p>
-    <div className="steps" aria-label="Analysis stages">{stages.map((item,i)=><button key={item.label} type="button" aria-pressed={i===selected} onClick={()=>setSelected(i)}>{item.label}</button>)}</div>
-    <div className="stage" aria-live="polite"><h4>{stage.heading}</h4><p>{stage.detail}</p>{selected===2?<ol className="overview-list">{stage.sample.map(line=><li key={line}>{line}</li>)}</ol>:<pre aria-label="Illustrative pipeline example">{stage.sample.join("\n")}</pre>}</div><small>Illustrative example · Gemini API / Express / React</small></div>
-  </section>;
+  return (
+    <section className="feature split" id="repobrain" aria-labelledby="feature-title">
+      <div className="poster">
+        <img
+          loading="lazy"
+          src="/marks/brain.webp"
+          alt="A circuit-wired brain perched on a stack of drives and source code"
+          width="1254"
+          height="1254"
+          draggable="false"
+        />
+      </div>
+      <div className="walk">
+        <p className="eyebrow">
+          <img src="/marks/repobrain.webp" width="32" height="32" alt="" />
+          Featured project / Applied AI
+        </p>
+        <h2 id="feature-title">
+          RepoBrain<b>.</b>
+        </h2>
+        <p className="lede">
+          A guide to unfamiliar codebases. RepoBrain maps how a GitHub project fits together and where
+          to start reading.
+        </p>
+        <div className="steps" role="group" aria-label="RepoBrain walkthrough">
+          {stages.map((item, i) => (
+            <button key={item.label} aria-pressed={i === selected} onClick={() => setSelected(i)}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className="stage" aria-live="polite">
+          <div key={selected}>
+            <h3>{stage.heading}</h3>
+            <p>{stage.detail}</p>
+            <pre aria-label="Illustrative example">{stage.sample.join("\n")}</pre>
+          </div>
+        </div>
+        <a className="text-link" href="#work">
+          More projects <Arrow />
+        </a>
+      </div>
+    </section>
+  );
 }

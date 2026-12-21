@@ -1,31 +1,232 @@
-import { BenchArt, Ink, Mascot, Ticker } from "./ink";
-import "./portfolio.css";
-import "./street.css";
-import { Signature, Stats } from "./studio-details";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import CodeTour from "./code-tour";
+import Inspector from "./inspector";
+import { Arrow, GitHub, Star, Sweep } from "./ink";
+import { CopyEmail, Sound } from "./studio-details";
 import SceneRail from "./scene-rail";
 import RepoFeature from "./repo-feature";
 import RoutingDemo from "./routing-demo";
+import Vision from "./vision";
+import "./portfolio.css";
+import "./street.css";
+import "./code-tour.css";
 
-
-const links = [
-  ["GitHub","https://github.com/anuragair"],["LinkedIn","https://www.linkedin.com/in/anuragair1/"],
-  ["LeetCode","https://leetcode.com/u/anuragair/"],["Codeforces","https://codeforces.com/profile/anuragair"],
-  ["Wild Studio","https://wildstudio.live"]
+const github = "https://github.com/anuragair";
+const email = "s.anurag9934@gmail.com";
+const linkedin = "https://www.linkedin.com/in/anuragair1/";
+const profiles = [
+  ["GitHub", github],
+  ["LinkedIn", linkedin],
+  ["LeetCode", "https://leetcode.com/u/anuragair/"],
+  ["Codeforces", "https://codeforces.com/profile/anuragair"],
 ];
 
-export default function Home() {
-  return <><a className="skip" href="#main">Skip to content</a><header className="mast"><a className="brand" href="#workshop"><b aria-hidden="true">ak.</b> anuragair.me</a><nav aria-label="Main navigation"><a href="#work">Work</a><a href="#about">About</a><a className="nav-contact" href="#contact">Contact ↗</a></nav></header>
-  <SceneRail><section id="workshop" className="opening" aria-labelledby="intro-title">
-    <div className="opening-copy"><p className="label">ANURAG KUMAR / SOFTWARE &amp; AI</p><h1 id="intro-title">Inside <span className="marked">my<Ink shape="circle"/></span><br/> <em>workshop.<Ink shape="sweep"/></em></h1><p className="opening-note">I’m Anurag. I build software that reads code, recognizes faces, and keeps network traffic moving.</p><a className="ink-link" href="#repobrain">Open the first project <Ink shape="arrow"/></a></div>
-    <figure className="bench"><BenchArt/><figcaption><a href="#repobrain">RepoBrain ↘</a><a href="#vision">Vision ↘</a><a href="#routing">Routing ↘</a></figcaption></figure><Ticker/>
+function Header() {
+  return (
+    <header className="mast">
+      <a className="brand" href="#workshop" aria-label="Anurag, home">
+        a<span>.</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#workshop">Home</a>
+        <a href="#repobrain">Work</a>
+        <a href="#about">About</a>
+      </nav>
+      <div className="tools">
+        <Sound />
+        <a className="contact-button" href="#contact">
+          Let’s talk <Arrow angle={-45} />
+        </a>
+      </div>
+    </header>
+  );
+}
+
+// Embed the exact demo functions in the static export. Only these three public files are read.
+function Opening() {
+  const source = join(process.cwd(), "app", "workshop");
+  const snippets = {
+    glyph: readFileSync(join(source, "glyph.ts"), "utf8").trimEnd(),
+    motion: readFileSync(join(source, "motion.ts"), "utf8").trimEnd(),
+    routing: readFileSync(join(source, "routing.ts"), "utf8").trimEnd(),
+  };
+  return (
+    <section id="workshop" className="opening split" aria-labelledby="intro-title">
+      <div className="intro">
+        <p className="eyebrow">
+          <Star />
+          Software &amp; AI Developer
+        </p>
+        <h1 id="intro-title">
+          <span className="line">
+            <span>Anurag<b>.</b></span>
+            <Sweep />
+          </span>
+        </h1>
+        <p className="lede">
+          I build software that explains codebases, recognizes faces, and routes network traffic.
+        </p>
+        <div className="actions">
+          <a className="solid" href="#repobrain">
+            Explore work <Arrow />
+          </a>
+          <CodeTour snippets={snippets} />
+          <a className="github" href={github} aria-label="GitHub profile">
+            <GitHub />
+            <span>GitHub</span> <Arrow angle={-45} />
+          </a>
+        </div>
+      </div>
+      <Inspector />
     </section>
-  <RepoFeature/>
-  <section id="work"><header className="section-heading"><div><p className="label">ENGINEERING PROJECTS</p><h2>Systems in practice.<Mascot/></h2></div><a href={links[0][1]}>GitHub ↗</a></header>
-  <div className="projects">
-    <article id="vision"><div className="visual face" aria-hidden="true"><div className="scan"><div className="mesh"/></div></div><p className="label">COMPUTER VISION</p><h3>Face Recognizer</h3><p>A Python attendance system that matches faces from a live camera feed and records attendance automatically.</p><small>Python · Machine learning</small><a href="https://github.com/anuragair/FACE_RECOGNIZER_ATTENDANCE">View source ↗</a></article>
-    <article id="routing"><div className="visual proxy" aria-hidden="true"><div className="flow">TCP</div><div className="branches"><span>01　●</span><span>02　●</span><span>03　●</span></div></div><p className="label">NETWORK SYSTEMS</p><h3>TCP Load Balancer</h3><p>An asynchronous C++ proxy that rotates connections across healthy backends and forwards traffic in both directions.</p><small>C++17 · Asio · CMake</small><a href="https://github.com/anuragair/LoadBalancer">View source ↗</a></article>
-  </div><RoutingDemo/></section>
-  <div id="about"><Stats/><a className="studio" href="https://wildstudio.live"><div><p className="label">EXPERIMENTAL STUDIO</p><img src="/marks/wild-studio.webp" width="340" height="56" alt="Wild Studio"/></div><span>Visit the studio ↗</span></a>
-  <section className="about"><div><p className="label">ABOUT</p><h2>Background.</h2></div><div><p>I’m a final-year Information Technology student at Arya College of Engineering and IT in Jaipur. My work spans LLM integration, computer vision and backend systems.</p><p>During industrial training at TechForce Academy, I worked on Salesforce data schemas and application architecture. I also practice algorithms in C++ and publish experiments through Wild Studio.</p><div className="profiles">{links.slice(0,4).map(([title,href])=><a key={title} href={href}>{title} ↗</a>)}</div></div></section></div>
-  <section className="contact" id="contact"><p className="label"><i/> CONTACT</p><h2>Work with me.</h2><p className="availability">Open to internships &amp; junior roles — 2026</p><a href="mailto:s.anurag9934@gmail.com">s.anurag9934@gmail.com ↗</a><Mascot/><Signature/></section></SceneRail></>;
+  );
+}
+
+function Projects() {
+  return (
+    <section id="work" className="projects" aria-labelledby="projects-title">
+      <header className="project-heading">
+        <h2 id="projects-title">
+          Inside the lab<b>.</b>
+        </h2>
+        <a className="text-link" href={github}>
+          All repositories <Arrow angle={-45} />
+        </a>
+      </header>
+      <div className="experiment-grid">
+        <article id="vision">
+          <div className="project-name">
+            <h3>Face Recognizer</h3>
+            <a
+              href={github + "/FACE_RECOGNIZER_ATTENDANCE"}
+              aria-label="Face Recognizer source on GitHub"
+            >
+              <GitHub />
+              <Arrow angle={-45} />
+            </a>
+          </div>
+          <p>
+            Python matches faces from a live camera feed to automate attendance. Try the illustrated
+            scan below.
+          </p>
+          <Vision />
+        </article>
+        <article id="routing">
+          <div className="project-name">
+            <h3>TCP Load Balancer</h3>
+            <a href={github + "/LoadBalancer"} aria-label="TCP Load Balancer source on GitHub">
+              <GitHub />
+              <Arrow angle={-45} />
+            </a>
+          </div>
+          <p>
+            My C++ proxy distributes connections across healthy servers. Send a request, then take a
+            server offline.
+          </p>
+          <RoutingDemo />
+        </article>
+      </div>
+    </section>
+  );
+}
+
+function About() {
+  return (
+    <section id="about" className="about split" aria-labelledby="about-title">
+      <div className="studio-art">
+        <img
+          loading="lazy"
+          draggable="false"
+          width="1400"
+          height="933"
+          alt="The workshop mascot at a desk with a keyboard, lamp, and servers"
+          src="/marks/workbench.webp"
+        />
+        <a className="studio" href="https://wildstudio.live">
+          <img src="/marks/wild-studio.webp" width="190" height="38" alt="Wild Studio" />
+          Visit studio <Arrow angle={-45} />
+        </a>
+      </div>
+      <div>
+        <p className="eyebrow">
+          <Star />
+          Jaipur, India
+        </p>
+        <h2 id="about-title">
+          About me<b>.</b>
+        </h2>
+        <p className="bio">
+          I’m Anurag, a final-year Information Technology student at Arya College of Engineering and IT
+          in Jaipur. I work across applied AI, computer vision, and backend systems.
+        </p>
+        <p className="bio">
+          I worked on Salesforce data models during training at TechForce Academy. Outside class, I
+          practice algorithms in C++ and publish experiments through Wild Studio.
+        </p>
+        <div className="profiles">
+          {profiles.map(([name, href]) => (
+            <a className="text-link" key={name} href={href}>
+              {name}
+              <Arrow angle={-45} />
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Contact() {
+  return (
+    <section id="contact" className="contact split" aria-labelledby="contact-title">
+      <div>
+        <p className="eyebrow">
+          <Star />
+          Open to internships &amp; junior roles
+        </p>
+        <h2 id="contact-title">
+          Let’s <br />
+          talk<b>.</b>
+        </h2>
+        <a className="email" href={"mailto:" + email}>
+          <span className="address">{email}</span> <Arrow angle={-45} />
+        </a>
+        <div className="actions">
+          <CopyEmail email={email} />
+          <a className="text-link" href={linkedin}>
+            LinkedIn <Arrow angle={-45} />
+          </a>
+        </div>
+      </div>
+      <div className="poster">
+        <img
+          src="/marks/phone.webp"
+          alt="The workshop mascot answering a red rotary phone"
+          width="1254"
+          height="1254"
+          loading="lazy"
+          draggable="false"
+        />
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <Header />
+      <SceneRail>
+        <Opening />
+        <RepoFeature />
+        <Projects />
+        <About />
+        <Contact />
+      </SceneRail>
+    </>
+  );
 }

@@ -1,0 +1,260 @@
+.tour-trigger,
+.tour-close,
+.code-tour header,
+.source-example label {
+  display: flex;
+  align-items: center;
+}
+.tour-trigger {
+  gap: 8px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.tour-trigger:hover {
+  color: #bd2117;
+}
+.intro .actions {
+  container-type: inline-size;
+  gap: clamp(10px, 2vw, 28px);
+}
+.intro .github {
+  padding-left: clamp(12px, 2vw, 28px);
+  border-left: 1px solid var(--line);
+}
+html:has(.code-tour[open]) {
+  overflow: hidden;
+}
+.code-tour {
+  background: var(--paper);
+  color: var(--ink);
+  width: min(990px, 94vw);
+  max-width: 96vw;
+  max-height: 92dvh;
+  margin: auto;
+  border: 2px solid var(--ink);
+  padding: clamp(20px, 3.2vw, 46px);
+  box-shadow: 7px 7px var(--red);
+  overscroll-behavior: contain;
+  cursor: auto;
+}
+.code-tour::backdrop {
+  background: rgb(15 14 12 / 65%);
+  backdrop-filter: blur(6px);
+}
+.code-tour header {
+  justify-content: space-between;
+  gap: 12px;
+}
+.code-tour h2 {
+  font-size: clamp(36px, 6.5vw, 78px);
+}
+.tour-close {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  justify-content: center;
+}
+.tour-close:hover {
+  background: var(--ink);
+  color: white;
+}
+.tour-content {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  gap: 18px 28px;
+  margin-top: 24px;
+}
+.tour-notes h3 {
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -.05em;
+}
+.tour-notes p {
+  color: #464541;
+  margin-top: 8px;
+}
+.tour-code {
+  grid-area: 1 / 2 / 3 / 3;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0 20px;
+}
+.tour-code figcaption {
+  padding: 15px 0;
+  border-bottom: 1px solid #555;
+  font: 13px var(--mono);
+  color: #ff847c;
+}
+.tour-code pre {
+  margin: 20px 0;
+  font: 13px/1.7 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tour-code code {
+  font: inherit;
+}
+.source-example label {
+  gap: 12px;
+  margin: 14px 0;
+  font: 600 13px var(--mono);
+}
+.source-example input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  accent-color: #ca2117;
+  cursor: pointer;
+}
+.source-example output {
+  min-width: 4ch;
+  text-align: right;
+}
+.tour-stage,
+.code-tour .display {
+  display: grid;
+  place-items: center;
+  height: clamp(160px, 24svh, 245px);
+  background: radial-gradient(#19181224 1px, transparent 1px) 0 0 / 14px 14px, #eeede8;
+}
+.tour-stage img {
+  display: none;
+}
+.tour-stage canvas {
+  height: 100%;
+  max-width: 100%;
+  min-height: 0;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.motion-track {
+  width: 80%;
+  height: 2px;
+  background: #111;
+  position: relative;
+}
+.motion-track i,
+.motion-track span {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.motion-track i {
+  width: 35px;
+  height: 35px;
+  border: 2px dashed var(--ink);
+}
+.motion-track span {
+  width: 20px;
+  height: 20px;
+  background: var(--red);
+}
+.code-tour .demo {
+  margin: 0;
+  padding-bottom: 24px;
+}
+.code-tour .demo-controls button {
+  font-size: 14px;
+  padding: 12px 15px;
+}
+.code-tour .traffic {
+  top: auto;
+  bottom: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .code-tour[open],
+  .tour-content {
+    animation: rise .26s ease-out;
+  }
+  .code-tour::backdrop {
+    animation: landmarks .25s ease-out;
+  }
+}
+@container (max-width: 510px) {
+  .intro .github span,
+  .intro .github .arrow {
+    display: none;
+  }
+
+}
+@media (max-width: 800px) {
+  .code-tour header {
+    position: sticky;
+    top: -20px;
+    margin-top: -14px;
+    padding: 14px 0 8px;
+    background: var(--paper);
+    z-index: 1;
+  }
+  .code-tour .steps {
+    margin: 5px 0 12px;
+  }
+  .tour-stage,
+  .code-tour .display {
+    height: clamp(125px, 18svh, 185px);
+  }
+  .source-example label {
+    margin: 8px 0;
+  }
+  .tour-content {
+    margin-top: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .tour-code {
+    grid-area: auto;
+    padding: 0 12px;
+  }
+  .tour-code pre {
+    font-size: 12px;
+    margin: 12px 0;
+  }
+  .code-tour .steps button {
+    font-size: 12px;
+  }
+  .code-tour .steps,
+  .code-tour .demo-controls {
+    gap: 6px;
+  }
+  .tour-notes p {
+    font-size: 15px;
+  }
+}
+@container (max-width: 415px) {
+  .intro .actions .solid {
+    font-size: 14px;
+    padding: 14px;
+    gap: 8px;
+  }
+  .intro .github {
+    padding-left: 10px;
+  }
+  .tour-trigger {
+    font-size: 14px;
+    gap: 5px;
+  }
+}
+@container (max-width: 330px) {
+  .intro .actions .solid .arrow {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .code-tour {
+    padding: 14px;
+  }
+  .code-tour .demo-controls button {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
+.tour-code .keyword {
+  color: #ff847c;
+}
+.tour-code .literal {
+  color: #f1d4a5;
+}
