@@ -17,10 +17,6 @@
   container-type: inline-size;
   gap: clamp(10px, 2vw, 28px);
 }
-.intro .github {
-  padding-left: clamp(12px, 2vw, 28px);
-  border-left: 1px solid var(--line);
-}
 html:has(.code-tour[open]) {
   overflow: hidden;
 }
@@ -174,13 +170,6 @@ html:has(.code-tour[open]) {
     animation: landmarks .25s ease-out;
   }
 }
-@container (max-width: 510px) {
-  .intro .github span,
-  .intro .github .arrow {
-    display: none;
-  }
-
-}
 @media (max-width: 800px) {
   .code-tour header {
     position: sticky;
@@ -229,9 +218,6 @@ html:has(.code-tour[open]) {
     font-size: 14px;
     padding: 14px;
     gap: 8px;
-  }
-  .intro .github {
-    padding-left: 10px;
   }
   .tour-trigger {
     font-size: 14px;

@@ -9,6 +9,7 @@ const scenes = [
   { id: "workshop", name: "Home" },
   { id: "repobrain", name: "RepoBrain" },
   { id: "work", name: "Lab" },
+  { id: "notes", name: "Engineering notes" },
   { id: "about", name: "About" },
   { id: "contact", name: "Contact" },
 ];
@@ -179,7 +180,8 @@ export default function SceneRail({ children }: { children: ReactNode }) {
       delete viewport.dataset.dragging;
     }
     function keydown(event: KeyboardEvent) {
-      if (!desktop.matches || event.altKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]")) return;
+      if (!desktop.matches || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented ||
+          (event.target as Element).closest?.("input,textarea,select") || document.querySelector("dialog[open]")) return;
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
       event.preventDefault();
       stop();
@@ -293,13 +295,14 @@ export default function SceneRail({ children }: { children: ReactNode }) {
                 key={id}
                 href={"#" + id}
                 aria-label={name}
+                title={name}
                 aria-current={i === active ? "step" : undefined}
               >
                 <i />
               </a>
             ))}
           </div>
-          <span>05</span>
+          <span>0{scenes.length}</span>
         </nav>
         <div className="pager">
           {active === 0 && (

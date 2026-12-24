@@ -1,4 +1,5 @@
 "use client";
+import { Expression } from "./ink";
 import { useState } from "react";
 import { nextBackend } from "./workshop/routing";
 
@@ -15,6 +16,7 @@ export default function RoutingDemo() {
   return (
     <div className="demo">
       <div className="display routing-display">
+        {(!healthy || traffic.count > 0) && <Expression mood={healthy ? "happy" : "alert"} />}
         <svg
           viewBox="0 0 370 196"
           role="img"

@@ -1,46 +1,46 @@
 "use client";
 
 import { useState } from "react";
-import { Arrow } from "./ink";
+import { Arrow, GitHub } from "./ink";
+import { OpenPanel } from "./workshop-ui";
+import { sources } from "./links";
 
-const stages = [
+const questions = [
   {
-    label: "Repository",
-    heading: "Gather the source files",
-    detail: "An Express service fetches the GitHub tree and prepares repository files for analysis.",
-    sample: [
-      "src/",
-      "├─ api/       request handlers",
-      "├─ services/  analysis logic",
-      "└─ views/     dashboard components",
-    ],
+    key: "routing",
+    label: "Routing",
+    question: "What happens when I click Send request?",
+    path: "app/routing-demo.tsx → nextBackend()",
+    answer: "The simulator advances to the next server. If 02 is offline, it skips directly to 03.",
   },
   {
-    label: "Prompt",
-    heading: "Ask for evidence",
-    detail: "A structured prompt gives Gemini the code and a consistent format for its explanation.",
-    sample: [
-      "Trace one request through the application.",
-      "List the modules involved and their roles.",
-      "Cite the paths that support each step.",
-      "Flag any missing evidence.",
-    ],
+    key: "motion",
+    label: "Scrolling",
+    question: "How does horizontal scrolling settle?",
+    path: "app/scene-rail.tsx → nextPosition()",
+    answer:
+      "The rail measures elapsed time each frame. As the remaining distance shrinks, so does each step.",
   },
   {
-    label: "Overview",
-    heading: "Follow a request",
-    detail: "A React dashboard presents the analysis as a starting point for reading the source.",
-    sample: [
-      "01  api/       accepts a repository URL",
-      "02  services/  analyzes the code",
-      "03  views/     presents the findings",
-    ],
+    key: "glyph",
+    label: "ASCII",
+    question: "How does the mascot turn into type?",
+    path: "app/draw-type.ts → glyph()",
+    answer:
+      "A canvas samples the artwork on a grid. Pixel brightness picks the character drawn in each cell.",
   },
-];
+  {
+    key: "deploy",
+    label: "Deploy",
+    question: "What publishes a new version?",
+    path: ".github/workflows/deploy-pages.yml",
+    answer: "A push to menu-bar-3d runs the Next.js build. GitHub Pages serves the exported files.",
+  },
+] as const;
 
 export default function RepoFeature() {
   const [selected, setSelected] = useState(0);
-  const stage = stages[selected];
+  const item = questions[selected];
   return (
     <section className="feature split" id="repobrain" aria-labelledby="feature-title">
       <div className="poster">
@@ -62,26 +62,42 @@ export default function RepoFeature() {
           RepoBrain<b>.</b>
         </h2>
         <p className="lede">
-          A guide to unfamiliar codebases. RepoBrain maps how a GitHub project fits together and where
-          to start reading.
+          I built RepoBrain to answer questions about unfamiliar code. It searches a repository and
+          gives Gemini the relevant code to cite.
         </p>
-        <div className="steps" role="group" aria-label="RepoBrain walkthrough">
-          {stages.map((item, i) => (
-            <button key={item.label} aria-pressed={i === selected} onClick={() => setSelected(i)}>
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div className="stage" aria-live="polite">
-          <div key={selected}>
-            <h3>{stage.heading}</h3>
-            <p>{stage.detail}</p>
-            <pre aria-label="Illustrative example">{stage.sample.join("\n")}</pre>
+        <div className="query-card">
+          <p>
+            Ask about this site <span>Guided demo</span>
+          </p>
+          <div className="steps" role="group" aria-label="Choose a question about this site">
+            {questions.map(({ label }, i) => (
+              <button key={label} aria-pressed={i === selected} onClick={() => setSelected(i)}>
+                {label}
+              </button>
+            ))}
           </div>
+          <div className="stage" aria-live="polite">
+            <div key={selected}>
+              <h3>{item.question}</h3>
+              <p>{item.answer}</p>
+              <code>{item.path}</code>
+            </div>
+          </div>
+          <OpenPanel className="text-link" panel="tour" example={item.key}>
+            Try it with the code <Arrow />
+          </OpenPanel>
         </div>
-        <a className="text-link" href="#work">
-          More projects <Arrow />
-        </a>
+        <div className="project-links">
+          <OpenPanel className="text-link" panel="brain">
+            Case study <Arrow angle={-45} />
+          </OpenPanel>
+          <a className="text-link" href={sources.brain}>
+            <GitHub /> Source
+          </a>
+          <a className="text-link" href="#work">
+            More projects <Arrow />
+          </a>
+        </div>
       </div>
     </section>
   );

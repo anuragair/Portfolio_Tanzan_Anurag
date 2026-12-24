@@ -164,8 +164,7 @@ svg {
 .project-name,
 .project-name a,
 .demo-controls,
-.steps,
-.studio {
+.steps {
   display: flex;
   align-items: center;
 }
@@ -316,7 +315,7 @@ svg {
   max-width: 44ch;
 }
 
-/* Five chapters share the screen between the masthead and the playback controls. */
+/* Six chapters share the screen between the masthead and the playback controls. */
 .scene-rail {
   --mx: 0;
   --my: 0;
@@ -516,16 +515,6 @@ h1 {
   margin: 6px 0 15px;
   max-width: 58ch;
 }
-.stage pre {
-  margin-bottom: 18px;
-  background: var(--ink);
-  border-left: 5px solid var(--red);
-  color: var(--paper);
-  padding: 16px 22px;
-  font: 14px/1.6 var(--mono);
-  white-space: pre-wrap;
-  min-height: 122px;
-}
 .walk .text-link,
 .profiles .text-link {
   border-bottom: 1px solid currentColor;
@@ -632,7 +621,7 @@ h1 {
   height: 100%;
   color: var(--red);
 }
-.routing-display svg {
+.routing-display svg[role="img"] {
   width: 85%;
   height: 85%;
   max-width: 500px;
@@ -686,24 +675,6 @@ h1 {
 .studio-art > img {
   mix-blend-mode: multiply;
   width: min(100%, 65svh);
-}
-.studio {
-  background: #0e2b25;
-  color: white;
-  gap: 12px;
-  padding: 18px 24px;
-  font-weight: 650;
-  width: 90%;
-  max-width: 610px;
-  transform: rotate(-1.5deg);
-}
-.studio:hover {
-  color: #3af0b0;
-  transform: rotate(0);
-}
-.studio img {
-  width: 42%;
-  margin-right: auto;
 }
 .profiles {
   flex-wrap: wrap;
@@ -805,11 +776,6 @@ h1 {
   .eyebrow,
   .project-heading {
     margin-bottom: 14px;
-  }
-  .stage pre {
-    padding: 12px 16px;
-    line-height: 1.45;
-    min-height: 106px;
   }
   .steps {
     margin: 10px 0;
@@ -1050,11 +1016,6 @@ h1 {
   .about h2 {
     font-size: 14vw;
   }
-  .stage pre {
-    font-size: 12px;
-    padding: 14px 10px;
-    min-height: 130px;
-  }
   .steps {
     justify-content: space-between;
     gap: 10px;
@@ -1072,12 +1033,6 @@ h1 {
   }
   .demo output {
     font-size: 10px;
-  }
-  .studio {
-    width: 100%;
-    padding: 16px;
-    gap: 6px;
-    font-size: 14px;
   }
   .email {
     font-size: 6vw;

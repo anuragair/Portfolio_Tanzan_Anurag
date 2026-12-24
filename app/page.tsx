@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import CodeTour from "./code-tour";
+import { Commands, OpenPanel, Workshop } from "./workshop-ui";
+import Journal from "./journal";
+import { github, email, linkedin, resume, sources } from "./links";
 import Inspector from "./inspector";
 import { Arrow, GitHub, Star, Sweep } from "./ink";
 import { CopyEmail, Sound } from "./studio-details";
@@ -11,10 +13,8 @@ import Vision from "./vision";
 import "./portfolio.css";
 import "./street.css";
 import "./code-tour.css";
+import "./workshop.css";
 
-const github = "https://github.com/anuragair";
-const email = "s.anurag9934@gmail.com";
-const linkedin = "https://www.linkedin.com/in/anuragair1/";
 const profiles = [
   ["GitHub", github],
   ["LinkedIn", linkedin],
@@ -25,16 +25,18 @@ const profiles = [
 function Header() {
   return (
     <header className="mast">
-      <a className="brand" href="#workshop" aria-label="Anurag, home">
+      <a className="brand" href="#workshop" aria-label="a. Anurag, home">
         a<span>.</span>
       </a>
       <nav aria-label="Main navigation">
         <a href="#workshop">Home</a>
         <a href="#repobrain">Work</a>
+        <a href="#notes">Notes</a>
         <a href="#about">About</a>
       </nav>
       <div className="tools">
         <Sound />
+        <Commands />
         <a className="contact-button" href="#contact">
           Let’s talk <Arrow angle={-45} />
         </a>
@@ -43,14 +45,29 @@ function Header() {
   );
 }
 
-// Embed the exact demo functions in the static export. Only these three public files are read.
-function Opening() {
+// Only embed the public examples and the build step. No runtime GitHub token is required.
+function readExamples() {
   const source = join(process.cwd(), "app", "workshop");
-  const snippets = {
+  return {
     glyph: readFileSync(join(source, "glyph.ts"), "utf8").trimEnd(),
     motion: readFileSync(join(source, "motion.ts"), "utf8").trimEnd(),
     routing: readFileSync(join(source, "routing.ts"), "utf8").trimEnd(),
+    deploy:
+      readFileSync(join(process.cwd(), ".github/workflows/deploy-pages.yml"), "utf8")
+        .match(/      - name: Install dependencies[\s\S]*?path: \.\/out/)?.[0]
+        .replace(/^      /gm, "") ?? "",
   };
+}
+
+function Resume() {
+  return (
+    <a className="text-link resume" href={resume} download>
+      Résumé <Arrow angle={90} />
+    </a>
+  );
+}
+
+function Opening() {
   return (
     <section id="workshop" className="opening split" aria-labelledby="intro-title">
       <div className="intro">
@@ -60,21 +77,39 @@ function Opening() {
         </p>
         <h1 id="intro-title">
           <span className="line">
-            <span>Anurag<b>.</b></span>
+            <span>
+              Anurag<b>.</b>
+            </span>
             <Sweep />
           </span>
         </h1>
         <p className="lede">
-          I build software that explains codebases, recognizes faces, and routes network traffic.
+          I build AI tools for reading code, computer vision apps and C++ backend systems.
+        </p>
+        <p className="availability">
+          <span>Open to internships &amp; junior roles</span> <span>Class of 2027</span>
         </p>
         <div className="actions">
           <a className="solid" href="#repobrain">
             Explore work <Arrow />
           </a>
-          <CodeTour snippets={snippets} />
-          <a className="github" href={github} aria-label="GitHub profile">
+          <Resume />
+          <OpenPanel panel="tour" className="tour-trigger">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="21"
+              height="21"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18" />
+            </svg>
+            Code tour
+          </OpenPanel>
+          <a className="github" href={github} aria-label="GitHub profile" title="GitHub profile">
             <GitHub />
-            <span>GitHub</span> <Arrow angle={-45} />
           </a>
         </div>
       </div>
@@ -98,31 +133,28 @@ function Projects() {
         <article id="vision">
           <div className="project-name">
             <h3>Face Recognizer</h3>
-            <a
-              href={github + "/FACE_RECOGNIZER_ATTENDANCE"}
-              aria-label="Face Recognizer source on GitHub"
-            >
+            <a href={sources.vision} aria-label="Face Recognizer source on GitHub">
               <GitHub />
               <Arrow angle={-45} />
             </a>
           </div>
           <p>
-            Python matches faces from a live camera feed to automate attendance. Try the illustrated
-            scan below.
+            Replay my Python attendance system on this illustration, from unknown face to repeat
+            check-in. <OpenPanel panel="vision">Read case study ↗</OpenPanel>
           </p>
           <Vision />
         </article>
         <article id="routing">
           <div className="project-name">
             <h3>TCP Load Balancer</h3>
-            <a href={github + "/LoadBalancer"} aria-label="TCP Load Balancer source on GitHub">
+            <a href={sources.routing} aria-label="TCP Load Balancer source on GitHub">
               <GitHub />
               <Arrow angle={-45} />
             </a>
           </div>
           <p>
-            My C++ proxy distributes connections across healthy servers. Send a request, then take a
-            server offline.
+            My C++17 proxy routes TCP connections. Try the round-robin simulator below.{" "}
+            <OpenPanel panel="routing">Read case study ↗</OpenPanel>
           </p>
           <RoutingDemo />
         </article>
@@ -143,9 +175,8 @@ function About() {
           alt="The workshop mascot at a desk with a keyboard, lamp, and servers"
           src="/marks/workbench.webp"
         />
-        <a className="studio" href="https://wildstudio.live">
-          <img src="/marks/wild-studio.webp" width="190" height="38" alt="Wild Studio" />
-          Visit studio <Arrow angle={-45} />
+        <a className="field-link" href="#notes">
+          <Star /> Read my engineering notes <Arrow />
         </a>
       </div>
       <div>
@@ -157,12 +188,14 @@ function About() {
           About me<b>.</b>
         </h2>
         <p className="bio">
-          I’m Anurag, a final-year Information Technology student at Arya College of Engineering and IT
-          in Jaipur. I work across applied AI, computer vision, and backend systems.
+          I’m Anurag, a final-year IT student at Arya College of Engineering and IT in Jaipur. I like to
+          follow a request all the way through a system, from a click in React to the code that picks a
+          server.
         </p>
         <p className="bio">
-          I worked on Salesforce data models during training at TechForce Academy. Outside class, I
-          practice algorithms in C++ and publish experiments through Wild Studio.
+          During my 2025 industrial training at TechForce Academy, I designed Salesforce data models.
+          These days I’m exploring how to make AI answers easier to verify, and practicing algorithms in
+          C++.
         </p>
         <div className="profiles">
           {profiles.map(([name, href]) => (
@@ -194,6 +227,7 @@ function Contact() {
         </a>
         <div className="actions">
           <CopyEmail email={email} />
+          <Resume />
           <a className="text-link" href={linkedin}>
             LinkedIn <Arrow angle={-45} />
           </a>
@@ -208,6 +242,9 @@ function Contact() {
           loading="lazy"
           draggable="false"
         />
+        <span className="cheer" aria-hidden="true">
+          <Star /> Copied! <Star />
+        </span>
       </div>
     </section>
   );
@@ -219,14 +256,17 @@ export default function Home() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <Header />
-      <SceneRail>
-        <Opening />
-        <RepoFeature />
-        <Projects />
-        <About />
-        <Contact />
-      </SceneRail>
+      <Workshop snippets={readExamples()}>
+        <Header />
+        <SceneRail>
+          <Opening />
+          <RepoFeature />
+          <Projects />
+          <Journal />
+          <About />
+          <Contact />
+        </SceneRail>
+      </Workshop>
     </>
   );
 }

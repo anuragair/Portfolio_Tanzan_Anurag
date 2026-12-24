@@ -88,3 +88,16 @@ export function DoodleArrow() {
     </svg>
   );
 }
+
+export function Expression({ mood }: { mood: "happy" | "alert" }) {
+  return (
+    <svg viewBox="0 0 56 48" className="expression" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">
+      <rect x="5" y="4" width="45" height="34" rx="7" fill="var(--ink)" />
+      <path d="M19 44h18M28 40v3" />
+      <path stroke="white" d={mood === "happy"
+        ? "M15 19q4-8 8 0m10 0q4-8 8 0M21 25q7 10 14 0"
+        : "M17 15v5m20-5v5M24 30q4-10 8 0"} />
+      <path stroke="var(--red)" d="M50 7l3-4m-1 10h3" />
+    </svg>
+  );
+}

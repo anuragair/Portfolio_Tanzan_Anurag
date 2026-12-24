@@ -1,73 +1,49 @@
-# Anurag — Engineer of Digital Ecosystems
+# Anurag · Software & AI Developer
 
-An immersive portfolio built around a Tanzania-inspired savanna landscape. The Hero and full-screen menu share the same daylight palette, terrain language, typography, shaders, fog, and motion system.
+[Portfolio](https://anuragair.me) · [GitHub](https://github.com/anuragair) · [One-page résumé](public/anurag-resume.pdf)
 
-## Stack
+My portfolio pairs small interactive experiments with the implementation decisions behind them. It uses Next.js 15, React 19, TypeScript, CSS and Canvas 2D. The static export runs on GitHub Pages.
 
-- Next.js 15 App Router
-- React 19 and TypeScript
-- Three.js for the Hero and interactive savanna map
-- Hand-authored CSS with Manrope, DM Mono, and Playfair Display
-- No additional runtime dependencies beyond Three.js
+## v1.4 · What to try
 
-## Experience
+- Open **Code tour** to turn the mascot into ASCII, change the scroll target, simulate a backend failure or inspect the deployment workflow. The source panel can also display the context format used by RepoBrain.
+- Open **Work** to explore four guided examples and the three case studies. Each study links to the relevant implementation.
+- Use **Notes** to see the portfolio changelog. The site fetches public commits when the section enters the viewport. A snapshot keeps the notes available when offline or rate-limited.
+- Use **⌘ K** or **Ctrl K** to search projects and actions. Arrow keys move through results, Enter selects and Escape closes. The search icon opens the same menu on touch screens.
+- Navigate the six sections with horizontal scrolling, dragging, the arrow keys or the footer controls. Narrow screens use a vertical layout. Reduced motion disables decorative movement.
 
-The Hero presents an optimized 3D grassland scene with procedural terrain, instanced grass, acacia silhouettes, mountain haze, atmospheric fog, grain, and responsive pointer interaction.
+## What the demos measure
 
-Opening the menu reveals a full-screen field console built around the supplied forest-and-mountains environment:
+| Project | Implementation and evidence |
+| --- | --- |
+| [RepoBrain](https://github.com/anuragair/goocoder) | The full application uses retrieval and generation. This portfolio uses four curated examples, real source excerpts, and a [single-source context formatter](app/repo-context.ts). It sends no questions to an AI provider. |
+| [Face Recognizer](https://github.com/anuragair/FACE_RECOGNIZER_ATTENDANCE) | A [recorded run](app/vision-sample.json) uses the marble illustration at two resolutions. The replay shows detection, enrollment and a duplicate check-in. The example measures behavior on that illustration only. |
+| [TCP Load Balancer](https://github.com/anuragair/LoadBalancer) | The browser models round-robin selection after a failure. The case study reports a separate measurement of the compiled C++ proxy. The first failed backend connection closes and subsequent requests skip that server. |
 
-- Daylight ivory, sage, olive, khaki, and warm sand palette
-- Model-led terrain view with a forest-and-mountains environment as the primary visual anchor
-- Interactive route markers for Home, About, Selected Work, Expertise, Experience, and Contact
-- Camera focus changes on marker hover, keyboard focus, and click
-- Terrain grid, dust particles, grass motion, model readout, and compass HUD
-- A low-quality scene mode for constrained desktop devices; touch and narrow environments receive a lightweight access panel
-- `prefers-reduced-motion` support
-- Keyboard navigation, visible focus states, Escape-to-close, focus trapping, and focus restoration
+## Run locally
 
-## Project structure
+Use Node.js 20 or later with npm.
 
-```text
-app/
-├── page.tsx                         Main portfolio sections
-├── components.tsx                   Navigation, Hero landscape, cursor
-├── hero-scene.tsx                   Lazy Hero scene loader
-├── hero/
-│   ├── world.ts                      Three.js Hero scene and quality controls
-│   ├── shaders.ts                    Shared grass, cloud, and particle shaders
-│   └── hero.css                      Hero-specific styles
-├── components/ui/menu/
-│   ├── SavannaMap.tsx                Field console UI, route markers, and fallback
-│   └── savanna-map-scene.ts           Lazy Three.js terrain/model scene
-├── experience-layer.tsx              Scroll reveals and pointer interactions
-├── data.ts                            Portfolio content
-└── globals.css                       Design tokens and global layout system
-```
-
-## Performance approach
-
-- Three.js scenes are dynamically imported only when needed.
-- The menu map mounts on open and disposes its renderer and GPU resources on close.
-- The supplied GLB is loaded on demand, normalized, material-graded, and simplified in low-quality mode.
-- Grass uses instancing and shared shader uniforms instead of per-blade CPU updates.
-- Device memory, pointer type, save-data preference, viewport size, and reduced-motion settings influence quality.
-- Supported desktop devices can switch to a compact visual fallback with fewer particles/grass instances; unsupported touch and narrow environments skip WebGL entirely.
-- Motion is based primarily on transforms, opacity, and shader uniforms to reduce layout work.
-
-## Development
-
-Install dependencies and start the development server:
-
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-Create a production build:
+Open [localhost:3000](http://localhost:3000). For a production check, run the following commands.
 
-```bash
+```sh
 npm run build
-npm start
+npx tsc --noEmit
+python3 -m http.server 3000 --bind 127.0.0.1 --directory out
 ```
 
-The portfolio is available at `http://localhost:3000`.
+The [Pages workflow](.github/workflows/deploy-pages.yml) deploys the exported `out/` directory on a push to `menu-bar-3d`. The custom domain comes from [public/CNAME](public/CNAME).
+
+## Reproduce the case studies
+
+The small Python scripts in [public/evidence](public/evidence) are optional. The site runs without Python, a webcam or an API key.
+
+- **Attendance** · From a fresh checkout of `FACE_RECOGNIZER_ATTENDANCE` at `2f5beef`, run `python3 /path/to/attendance_check.py` to check four synthetic events in a temporary SQLite database. With the project's recognition dependencies installed, run `python3 /path/to/vision_check.py /path/to/portfolio/public/marks/vision.webp` to regenerate the detection record.
+- **Routing** · Build `LoadBalancer` at `e5369c0` in Release mode. Run `python3 /path/to/route_check.py /path/to/customloadbalancer`. The harness starts three loopback listeners, checks 30 warm-ups, times 999 sequential connections, and stops the second listener. Throughput depends on the local machine.
+
+The current visual system uses local Anton, DM Sans and Caveat fonts and original workshop illustrations. The older 3D scene files remain available in the repository for reference.

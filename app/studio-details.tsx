@@ -74,7 +74,7 @@ export function Sound() {
   }
 
   return (
-    <button className="sound" aria-label="Interface sounds" aria-pressed={enabled} onClick={toggle}>
+    <button className="sound" aria-label={enabled ? "Sound on" : "Sound off"} aria-pressed={enabled} onClick={toggle}>
       <span className="waveform" aria-hidden="true">
         <i />
         <i />
@@ -105,7 +105,7 @@ export function CopyEmail({ email }: { email: string }) {
     }
   }
   return (
-    <button className="copy" onClick={copy} aria-live="polite">
+    <button className="copy" data-copied={message === "Copied!"} onClick={copy} aria-live="polite">
       <svg
         width="18"
         height="18"
